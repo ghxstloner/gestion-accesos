@@ -134,7 +134,7 @@ describe("OperationDashboard", () => {
     });
     render(withProviders(<OperationDashboard title="Dash" />));
     expect(screen.getByText(/user-1/)).toBeInTheDocument();
-    expect(screen.getByText(/request.created/)).toBeInTheDocument();
+    expect(screen.getByText(/creó una solicitud/)).toBeInTheDocument();
   });
 });
 

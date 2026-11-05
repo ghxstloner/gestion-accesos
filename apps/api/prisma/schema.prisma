@@ -545,7 +545,7 @@ model Request {
   events           RequestEvent[]
   reviewTasks      ReviewTask[]
   credentials      Credential[]
-  workflowInstance WorkflowInstance?
+  workflowInstances WorkflowInstance[]
 
   @@index([companyId])
   @@index([status])
@@ -1173,7 +1173,7 @@ model WorkflowVersion {
 
 model WorkflowInstance {
   id                String                 @id @default(uuid())
-  requestId         String                 @unique @map("request_id")
+  requestId         String                 @map("request_id")
   workflowVersionId String                 @map("workflow_version_id")
   status            WorkflowInstanceStatus @default(ACTIVE)
   contextJson       Json                   @map("context_json")

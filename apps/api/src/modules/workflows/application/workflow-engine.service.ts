@@ -85,7 +85,7 @@ export class WorkflowEngineService {
     idempotencyKey?: string | null;
   }): Promise<WorkflowInstance> {
     const existing = await this.instances.findByRequestId(input.requestId);
-    if (existing) {
+    if (existing && existing.status === 'ACTIVE') {
       throw new ConflictError(
         `Request ${input.requestId} already has an active workflow ${existing.id}`,
       );
@@ -147,7 +147,7 @@ export class WorkflowEngineService {
   }): Promise<WorkflowInstance> {
     return this.withinOrchestratedRun(async () => {
       const existing = await this.instances.findByRequestId(input.requestId);
-      if (existing) {
+      if (existing && existing.status === 'ACTIVE') {
         throw new ConflictError(
           `Request ${input.requestId} already has an active workflow ${existing.id}`,
         );

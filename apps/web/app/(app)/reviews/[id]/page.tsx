@@ -51,8 +51,7 @@ import {
   useRequestEventsQuery,
   useRequestQuery,
   useReviewDocumentMutation,
-  useReviewTasksByRequestQuery,
-  useReviewTaskTransitionMutation,
+  useRequestTransitionMutation,
 } from "@/hooks/api-workflow-hooks";
 import {
   useActiveAccessAreas,
@@ -72,7 +71,6 @@ export default function ReviewDetailPage() {
   const { data: signers = [] } = useAuthorizedSignersQuery();
   const { data: documents = [] } = useDocumentsByRequestQuery(id);
   const { data: events = [] } = useRequestEventsQuery(id);
-  const { data: reviewTasks = [] } = useReviewTasksByRequestQuery(id);
   const accessPoints = useActiveAccessPoints();
   const accessAreas = useActiveAccessAreas();
   const documentTypes = useActiveDocumentTypes();
@@ -89,7 +87,7 @@ export default function ReviewDetailPage() {
     : undefined;
   const role = useSgaStore((s) => s.currentUser?.role);
   const reviewDocument = useReviewDocumentMutation();
-  const transitionReview = useReviewTaskTransitionMutation();
+  const transition = useRequestTransitionMutation(id);
 
   const [returnDialog, setReturnDialog] = useState(false);
   const [rejectDialog, setRejectDialog] = useState(false);
@@ -118,19 +116,20 @@ export default function ReviewDetailPage() {
     ? users.find((u) => u.id === signer.signerUserId)
     : null;
   const reqPeople = request.participants;
-  const documentTask = reviewTasks.find(
-    (task) =>
-      task.taskType === "DOCUMENT_REVIEW" && task.status !== "COMPLETED",
-  );
-  const finalTask = reviewTasks.find(
-    (task) => task.taskType === "FINAL_APPROVAL" && task.status !== "COMPLETED",
-  );
-
-  const isReviewer = role === "REVISOR" || role === "ADMIN_GENERAL";
+  // Stage → allowed actor. Mirrors the API segregation of duties
+  // (RequestService.assertCanTransition): receivers run the documentary stage,
+  // the access-documents manager runs the final stage.
+  const isReviewer =
+    role === "REVISOR" ||
+    role === "JEFE_DOCUMENTOS" ||
+    role === "ADMIN_GENERAL";
   const isJefe = role === "JEFE_DOCUMENTOS" || role === "ADMIN_GENERAL";
+  const canStartReview = request.status === "ENVIADA" && isReviewer;
   const canReviewDocs =
     request.status === "EN_REVISION_DOCUMENTAL" && isReviewer;
+  const canSendToFinal = request.status === "DOCUMENTOS_APROBADOS" && isJefe;
   const canApprove = request.status === "PENDIENTE_APROBACION" && isJefe;
+  const canReject = (canReviewDocs || canApprove) && isJefe;
 
   const docProgress =
     request.documents.length > 0
@@ -141,33 +140,44 @@ export default function ReviewDetailPage() {
         )
       : 0;
 
-  const handleApproveStage = () => {
-    if (!documentTask) return;
-    transitionReview.mutate(
-      { taskId: documentTask.id, transition: "approve_documents" },
-      { onSuccess: () => toast({ title: "Etapa documental aprobada" }) },
+  const run = (
+    name: string,
+    successTitle: string,
+    extra: { reasonCode?: string | null; comment?: string | null } = {},
+  ) =>
+    transition.mutate(
+      { transition: name, ...extra },
+      {
+        onSuccess: () => toast({ title: successTitle }),
+        onError: (e) =>
+          toast({
+            title: "No se pudo completar la acción",
+            description: e instanceof Error ? e.message : undefined,
+            variant: "destructive",
+          }),
+      },
     );
-  };
+
+  const handleStartReview = () =>
+    run("advance_to_document_review", "Revisión documental iniciada");
+  const handleApproveStage = () =>
+    run("approve_documents", "Etapa documental aprobada");
+  const handleSendToFinal = () =>
+    run("advance_to_final", "Enviada a aprobación final");
+  const handleApprove = () => run("approve_final", "Solicitud aprobada");
 
   const handleReturn = () => {
     if (!returnForm.comment) {
       toast({ title: "El comentario es obligatorio", variant: "destructive" });
       return;
     }
-    const task = canApprove ? finalTask : documentTask;
-    if (!task) return;
     const reasonCode = rejectionReasons.find(
       (reason) => reason.id === returnForm.reason,
     )?.code;
-    transitionReview.mutate(
-      {
-        taskId: task.id,
-        transition: "return",
-        reasonCode,
-        comment: returnForm.comment,
-      },
-      { onSuccess: () => toast({ title: "Solicitud devuelta" }) },
-    );
+    run("return", "Solicitud devuelta", {
+      reasonCode,
+      comment: returnForm.comment,
+    });
     setReturnDialog(false);
     setReturnForm({ reason: "", comment: "" });
   };
@@ -177,30 +187,15 @@ export default function ReviewDetailPage() {
       toast({ title: "El comentario es obligatorio", variant: "destructive" });
       return;
     }
-    const task = canApprove ? finalTask : documentTask;
-    if (!task) return;
     const reasonCode = rejectionReasons.find(
       (reason) => reason.id === rejectForm.reason,
     )?.code;
-    transitionReview.mutate(
-      {
-        taskId: task.id,
-        transition: "reject",
-        reasonCode,
-        comment: rejectForm.comment,
-      },
-      { onSuccess: () => toast({ title: "Solicitud rechazada" }) },
-    );
+    run("reject", "Solicitud rechazada", {
+      reasonCode,
+      comment: rejectForm.comment,
+    });
     setRejectDialog(false);
     setRejectForm({ reason: "", comment: "" });
-  };
-
-  const handleApprove = () => {
-    if (!finalTask) return;
-    transitionReview.mutate(
-      { taskId: finalTask.id, transition: "approve_final" },
-      { onSuccess: () => toast({ title: "Solicitud aprobada" }) },
-    );
   };
 
   return (
@@ -277,29 +272,31 @@ export default function ReviewDetailPage() {
                         .join("")
                         .toUpperCase()
                     : "?";
-                  const subtitleParts = [p.identification, p.position].filter(Boolean);
+                  const subtitleParts = [p.identification, p.position].filter(
+                    Boolean,
+                  );
                   return (
-                  <div
-                    key={p.id}
-                    className="flex items-center gap-3 rounded-lg border border-border p-3"
-                  >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
-                      {initials}
+                    <div
+                      key={p.id}
+                      className="flex items-center gap-3 rounded-lg border border-border p-3"
+                    >
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
+                        {initials}
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-text-primary">
+                          {p.fullName || "—"}
+                          {request.primaryPersonId === p.participantUserId && (
+                            <Badge tone="brand" className="ml-2">
+                              Principal
+                            </Badge>
+                          )}
+                        </p>
+                        <p className="text-xs text-text-muted">
+                          {subtitleParts.join(" · ")}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-text-primary">
-                        {p.fullName || "—"}
-                        {request.primaryPersonId === p.participantUserId && (
-                          <Badge tone="brand" className="ml-2">
-                            Principal
-                          </Badge>
-                        )}
-                      </p>
-                      <p className="text-xs text-text-muted">
-                        {subtitleParts.join(" · ")}
-                      </p>
-                    </div>
-                  </div>
                   );
                 })}
               </div>
@@ -357,9 +354,30 @@ export default function ReviewDetailPage() {
           )}
 
           {/* Actions */}
-          {(canReviewDocs || canApprove) && (
+          {(canStartReview ||
+            canReviewDocs ||
+            canSendToFinal ||
+            canApprove) && (
             <DetailSection title="Acciones de revisión">
               <div className="flex flex-wrap gap-2">
+                {canStartReview && (
+                  <Button
+                    onClick={handleStartReview}
+                    disabled={transition.isPending}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Iniciar revisión documental
+                  </Button>
+                )}
+                {canSendToFinal && (
+                  <Button
+                    onClick={handleSendToFinal}
+                    disabled={transition.isPending}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Enviar a aprobación final
+                  </Button>
+                )}
                 {canReviewDocs && (
                   <>
                     <Button
@@ -379,14 +397,16 @@ export default function ReviewDetailPage() {
                       <RotateCcw className="mr-2 h-4 w-4" />
                       Devolver para corrección
                     </Button>
-                    <Button
-                      variant="outline"
-                      className="text-danger border-danger/30 hover:bg-danger-soft"
-                      onClick={() => setRejectDialog(true)}
-                    >
-                      <XCircle className="mr-2 h-4 w-4" />
-                      Rechazar solicitud
-                    </Button>
+                    {canReject && (
+                      <Button
+                        variant="outline"
+                        className="text-danger border-danger/30 hover:bg-danger-soft"
+                        onClick={() => setRejectDialog(true)}
+                      >
+                        <XCircle className="mr-2 h-4 w-4" />
+                        Rechazar solicitud
+                      </Button>
+                    )}
                   </>
                 )}
                 {canApprove && (

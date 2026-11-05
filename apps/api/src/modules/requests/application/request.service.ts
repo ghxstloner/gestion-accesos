@@ -10,6 +10,7 @@ import { canReadAcrossCompanies } from '../../../common/domain/access-scope';
 import { AuthenticatedUser } from '../../../common/presentation/decorators/authenticated-user';
 import { AuthorizedSignerService } from '../../authorized-signers/application/authorized-signer.service';
 import { CatalogService } from '../../catalogs/application/catalog.service';
+import { AuditService } from '../../audit/application/audit.service';
 import { UserService } from '../../identity/application/user.service';
 import { NotificationService } from '../../notifications/application/notification.service';
 import { Request } from '../domain/entities/request.entity';
@@ -34,6 +35,7 @@ import {
   REQUEST_TRANSITIONS,
 } from '../domain/request-state.policy';
 import type { RequestTransition } from '../domain/request-state.policy';
+import { assertTransitionAllowed } from '../domain/transition-authorization';
 import {
   REQUEST_REPOSITORY,
   type RequestRepositoryPort,
@@ -148,6 +150,7 @@ export class RequestService {
     private readonly userService: UserService,
     private readonly authorizedSignerService: AuthorizedSignerService,
     private readonly notificationService: NotificationService,
+    private readonly auditService: AuditService,
   ) {}
 
   /* ── reads ── */
@@ -305,6 +308,15 @@ export class RequestService {
 
     await this.requests.save(req);
     await this.recordEvent(req, 'CREATED', null, req.status, actor, null);
+    await this.auditService.record({
+      actorUserId: actor.userId,
+      actorCompanyId: actor.companyId ?? null,
+      action: 'request.created',
+      aggregateType: 'request',
+      aggregateId: req.id,
+      newData: { status: req.status, companyId: req.companyId },
+      correlationId: actor.correlationId ?? null,
+    });
     return req;
   }
 
@@ -463,6 +475,7 @@ export class RequestService {
       await this.captureSubmissionSnapshot(plan.req, actor.userId);
     }
     await this.events.create(plan.event);
+    await this.auditTransition(plan);
     await this.afterTransitionNotify(plan.req, input, actor);
 
     return plan.req;
@@ -482,7 +495,34 @@ export class RequestService {
       await this.captureSubmissionSnapshot(plan.req, plan.actor.userId);
     }
     await this.events.create(plan.event);
+    await this.auditTransition(plan);
     await this.afterTransitionNotify(plan.req, plan.input, plan.actor);
+  }
+
+  /**
+   * Central audit trail for every request state change (RF-033). Request
+   * events keep the per-request history; the audit log makes approvals,
+   * returns and rejections queryable and exportable across the system.
+   */
+  private async auditTransition(plan: TransitionPlan): Promise<void> {
+    await this.auditService.record({
+      actorUserId: plan.actor.userId,
+      actorCompanyId: plan.actor.companyId ?? null,
+      action: `request.${plan.input.transition}`,
+      aggregateType: 'request',
+      aggregateId: plan.req.id,
+      previousData: { status: plan.event.fromStatus },
+      newData: {
+        status: plan.event.toStatus,
+        requestNumber: plan.req.requestNumber,
+      },
+      metadata: {
+        actorRoles: plan.actor.roles,
+        reasonCode: plan.input.reasonCode ?? null,
+        comment: plan.input.comment ?? null,
+      },
+      correlationId: plan.actor.correlationId ?? null,
+    });
   }
 
   /**
@@ -867,39 +907,9 @@ export class RequestService {
     transition: RequestTransition,
     req: Request,
   ): void {
-    if (actor.roles.includes('SYSTEM_ADMIN')) return;
-    if (req.companyId !== actor.companyId) {
-      throw new ForbiddenError(
-        'Cannot transition request from another company',
-      );
-    }
-
-    if (actor.roles.includes('COMPANY_ADMIN')) return;
-
-    const applicantTransitions: RequestTransition[] = [
-      'submit',
-      'resubmit',
-      'cancel',
-    ];
-    if (applicantTransitions.includes(transition)) {
-      if (req.createdByUserId !== actor.userId) {
-        throw new ForbiddenError(
-          `Only the creator can ${transition} this request`,
-        );
-      }
-      return;
-    }
-
-    const reviewerRoles = [
-      'DOCUMENT_RECEIVER',
-      'ACCESS_DOCUMENTS_MANAGER',
-      'CARD_ISSUER',
-    ];
-    const hasReviewerRole = actor.roles.some((r) => reviewerRoles.includes(r));
-    if (!hasReviewerRole) {
-      throw new ForbiddenError(
-        `Your role cannot perform the ${transition} transition`,
-      );
-    }
+    assertTransitionAllowed(actor, transition, {
+      companyId: req.companyId,
+      createdByUserId: req.createdByUserId,
+    });
   }
 }

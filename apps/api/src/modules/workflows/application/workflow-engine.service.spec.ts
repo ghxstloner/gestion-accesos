@@ -396,6 +396,33 @@ describe('WorkflowEngineService (integration with in-memory ports)', () => {
     ).rejects.toThrow(/already has an active workflow/);
   });
 
+  it('start() opens a new run after the previous one completed (resubmission)', async () => {
+    // Regression: a request returned for correction ends its first run
+    // (COMPLETED); resubmitting must start a fresh run instead of failing
+    // with "already has an active workflow".
+    const { engine, instances } = buildEngine('APPROVED');
+    const first = await engine.start({
+      requestId: 'req-resubmit',
+      requestType: TEMPORARY_PERSON_REQUEST_TYPE,
+      actor: ACTOR,
+    });
+    const task = Array.from(instances.tasks.values())[0];
+    const done = await engine.advanceAfterTask({
+      instanceId: first.id,
+      task,
+      outcome: 'APPROVE',
+      actor: ACTOR,
+    });
+    expect(done.status).toBe('COMPLETED');
+    const second = await engine.start({
+      requestId: 'req-resubmit',
+      requestType: TEMPORARY_PERSON_REQUEST_TYPE,
+      actor: ACTOR,
+    });
+    expect(second.id).not.toBe(first.id);
+    expect(second.status).toBe('ACTIVE');
+  });
+
   it('advanceAfterTask(APPROVE) reaches END and completes the instance', async () => {
     const { engine, instances, requestService } = buildEngine('APPROVED');
     const inst = await engine.start({

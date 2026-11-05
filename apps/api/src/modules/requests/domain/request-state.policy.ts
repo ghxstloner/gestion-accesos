@@ -46,6 +46,33 @@ export type RequestTransition =
   | 'mark_ready'
   | 'deliver';
 
+/**
+ * Permission required to apply each transition. Applicant transitions are
+ * company-scoped; every other transition is an institutional (AITSA) act and
+ * additionally requires the cross-company `requests.read.all` scope, so a
+ * company admin can never review or approve its own company's requests.
+ */
+export const TRANSITION_PERMISSION: Record<RequestTransition, string> = {
+  submit: 'requests.submit',
+  resubmit: 'requests.submit',
+  cancel: 'requests.submit',
+  advance_to_document_review: 'requests.review',
+  approve_documents: 'requests.review',
+  return: 'requests.return',
+  advance_to_final: 'requests.approve',
+  approve_final: 'requests.approve',
+  reject: 'requests.reject',
+  start_production: 'issuance.manage',
+  mark_ready: 'issuance.manage',
+  deliver: 'issuance.manage',
+};
+
+export const APPLICANT_TRANSITIONS: readonly RequestTransition[] = [
+  'submit',
+  'resubmit',
+  'cancel',
+];
+
 export type RequestEventType =
   | 'CREATED'
   | 'SUBMITTED'

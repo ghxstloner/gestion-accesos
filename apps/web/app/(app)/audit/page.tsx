@@ -4,10 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, Eye, Filter, RotateCcw } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
-import {
-  DataTable,
-  type Column,
-} from "@/components/shared/DataTable";
+import { DataTable, type Column } from "@/components/shared/DataTable";
 import { Badge } from "@/components/shared/StatusBadge";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -33,7 +30,9 @@ import {
   useAuditExportCsvMutation,
   type AuditEventDetailResponse,
   type AuditQueryFilters,
+  useUsersQuery,
 } from "@/hooks/api-hooks";
+import { auditActionLabel, userDisplayName } from "@/lib/audit-labels";
 
 /**
  * Operational audit page: filtered table, paginated, with side-by-side
@@ -103,16 +102,24 @@ function relatedLink(a: AuditEventDetailResponse) {
 }
 
 export default function AuditPage() {
-  const [filters, setFilters] = useState<AuditQueryFilters>({ page: 1, pageSize: PAGE_SIZE });
+  const [filters, setFilters] = useState<AuditQueryFilters>({
+    page: 1,
+    pageSize: PAGE_SIZE,
+  });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useAuditAdvancedQueryQuery(filters);
+  const { data, isLoading, isError, refetch } =
+    useAuditAdvancedQueryQuery(filters);
+  const { data: users = [] } = useUsersQuery();
   const exportMutation = useAuditExportCsvMutation();
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   const page = filters.page ?? 1;
-  const pageCount = Math.max(1, Math.ceil(total / (filters.pageSize ?? PAGE_SIZE)));
+  const pageCount = Math.max(
+    1,
+    Math.ceil(total / (filters.pageSize ?? PAGE_SIZE)),
+  );
 
   const update = (patch: Partial<AuditQueryFilters>) =>
     setFilters((f) => ({ ...f, ...patch, page: 1 }));
@@ -138,7 +145,7 @@ export default function AuditPage() {
                 href={`/users/${a.actorUserId}`}
                 className="text-brand-700 hover:underline"
               >
-                {a.actorUserId.slice(0, 8)}…
+                {userDisplayName(users, a.actorUserId)}
               </Link>
             ) : (
               "Sistema"
@@ -151,7 +158,7 @@ export default function AuditPage() {
         header: "Acción",
         cell: (a) => (
           <Badge tone={a.action.endsWith(".failure") ? "danger" : "neutral"}>
-            {a.action}
+            {auditActionLabel(a.action)}
           </Badge>
         ),
       },
@@ -209,7 +216,7 @@ export default function AuditPage() {
         ),
       },
     ],
-    [],
+    [users],
   );
 
   return (
@@ -295,7 +302,9 @@ export default function AuditPage() {
         </Select>
         <Select
           value={filters.result ?? ""}
-          onValueChange={(v) => update({ result: (v || undefined) as AuditQueryFilters["result"] })}
+          onValueChange={(v) =>
+            update({ result: (v || undefined) as AuditQueryFilters["result"] })
+          }
         >
           <SelectTrigger>
             <SelectValue placeholder="Resultado" />
@@ -329,7 +338,11 @@ export default function AuditPage() {
             placeholder="Desde"
             value={filters.from ? filters.from.slice(0, 16) : ""}
             onChange={(e) =>
-              update({ from: e.target.value ? new Date(e.target.value).toISOString() : undefined })
+              update({
+                from: e.target.value
+                  ? new Date(e.target.value).toISOString()
+                  : undefined,
+              })
             }
           />
           <Input
@@ -337,13 +350,19 @@ export default function AuditPage() {
             placeholder="Hasta"
             value={filters.to ? filters.to.slice(0, 16) : ""}
             onChange={(e) =>
-              update({ to: e.target.value ? new Date(e.target.value).toISOString() : undefined })
+              update({
+                to: e.target.value
+                  ? new Date(e.target.value).toISOString()
+                  : undefined,
+              })
             }
           />
           <Input
             placeholder="Entity ID"
             value={filters.aggregateId ?? ""}
-            onChange={(e) => update({ aggregateId: e.target.value || undefined })}
+            onChange={(e) =>
+              update({ aggregateId: e.target.value || undefined })
+            }
           />
           <Input
             placeholder="Empresa (id)"
@@ -371,14 +390,12 @@ export default function AuditPage() {
         />
       ) : (
         <>
-          <DataTable
-            columns={columns}
-            data={items}
-          />
+          <DataTable columns={columns} data={items} />
           <div className="flex items-center justify-between pt-2 text-xs text-muted-foreground">
             <span>
               Mostrando {(page - 1) * (filters.pageSize ?? PAGE_SIZE) + 1}–
-              {Math.min(page * (filters.pageSize ?? PAGE_SIZE), total)} de {total}
+              {Math.min(page * (filters.pageSize ?? PAGE_SIZE), total)} de{" "}
+              {total}
             </span>
             <div className="flex gap-1">
               <Button
@@ -434,20 +451,11 @@ function AuditDetailDrawer({
               <Field label="Acción" value={data.action} />
               <Field label="Tipo" value={aggTypeLabel(data.aggregateType)} />
               <Field label="Entity ID" value={data.aggregateId ?? "—"} />
-              <Field
-                label="Fecha"
-                value={formatDateTime(data.occurredAt)}
-              />
+              <Field label="Fecha" value={formatDateTime(data.occurredAt)} />
               <Field label="IP" value={data.ipAddress ?? "—"} />
-              <Field
-                label="Correlación"
-                value={data.correlationId ?? "—"}
-              />
+              <Field label="Correlación" value={data.correlationId ?? "—"} />
             </div>
-            <PayloadDiff
-              title="Estado anterior"
-              payload={data.previousData}
-            />
+            <PayloadDiff title="Estado anterior" payload={data.previousData} />
             <PayloadDiff title="Estado nuevo" payload={data.newData} />
             <PayloadDiff title="Metadatos" payload={data.metadata} />
           </div>

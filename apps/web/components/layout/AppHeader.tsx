@@ -52,6 +52,14 @@ const routeLabels: Record<string, string> = {
   issuance: "Emisión de carnés",
   catalogs: "Catálogos",
   new: "Nuevo",
+  custody: "Custodia",
+  alerts: "Alertas operativas",
+  reports: "Reportes",
+  audit: "Auditoría",
+  workflows: "Flujos de trabajo",
+  editor: "Editor",
+  settings: "Configuración",
+  "change-password": "Cambiar contraseña",
   login: "Iniciar sesión",
 };
 
@@ -87,7 +95,9 @@ export function AppHeader() {
   const breadcrumbs = useMemo(() => {
     const parts = pathname.split("/").filter(Boolean);
     return parts.map((part, i) => {
-      const label = routeLabels[part] ?? part;
+      // Record ids (UUIDs) are not meaningful to users; show a generic label.
+      const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(part);
+      const label = isId ? "Detalle" : (routeLabels[part] ?? part);
       const href = "/" + parts.slice(0, i + 1).join("/");
       return { label, href };
     });

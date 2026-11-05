@@ -39,9 +39,10 @@ import { isApplicantCategory } from '../../domain/access-prerequisites';
 const REVIEW_TRANSITION_TO_OUTCOME: Partial<
   Record<RequestTransition, HumanTaskOutcome>
 > = {
-  advance_to_document_review: 'APPROVE',
+  // `advance_*` transitions only move the request into the next review
+  // stage; they must NOT complete the stage's workflow task. The decision
+  // transitions below are the ones that complete it.
   approve_documents: 'APPROVE',
-  advance_to_final: 'APPROVE',
   approve_final: 'APPROVE',
   return: 'RETURN_FOR_CORRECTION',
   reject: 'REJECT',
@@ -145,7 +146,8 @@ export class RequestsController {
   }
 
   @Post(':id/transition')
-  @RequirePermissions('requests.submit')
+  // Permission is resolved per transition in RequestService.assertCanTransition
+  // (submit → requests.submit, approve_final → requests.approve, ...).
   @ApiOperation({
     summary:
       'Apply a state-machine transition (submit/resubmit/cancel/return/reject/approve/issue)',

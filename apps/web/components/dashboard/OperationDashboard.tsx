@@ -20,7 +20,8 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { Badge } from "@/components/shared/StatusBadge";
 import { formatDateTime } from "@/lib/constants";
-import { useDashboardSummaryQuery } from "@/hooks/api-hooks";
+import { useDashboardSummaryQuery, useUsersQuery } from "@/hooks/api-hooks";
+import { auditActionLabel, userDisplayName } from "@/lib/audit-labels";
 
 /**
  * Operation dashboard driven by the single aggregated endpoint
@@ -38,7 +39,11 @@ export interface OperationDashboardProps {
   /** Near-expiry window in days (default = server default). */
   nearExpiryDays?: number;
   /** Brief call-to-action cards in the bottom quick-access row. */
-  quickAccess?: { label: string; href: string; icon: React.ComponentType<{ className?: string }> }[];
+  quickAccess?: {
+    label: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[];
 }
 
 export function OperationDashboard({
@@ -48,9 +53,9 @@ export function OperationDashboard({
   nearExpiryDays,
   quickAccess,
 }: OperationDashboardProps) {
-  const { data, isLoading, isError, refetch } = useDashboardSummaryQuery(
-    nearExpiryDays,
-  );
+  const { data, isLoading, isError, refetch } =
+    useDashboardSummaryQuery(nearExpiryDays);
+  const { data: users = [] } = useUsersQuery();
 
   if (isLoading) return <PageSkeleton variant="dashboard" />;
   if (isError || !data) {
@@ -163,9 +168,9 @@ export function OperationDashboard({
                 <div className="flex-1">
                   <p className="text-sm text-text-primary">
                     <span className="font-medium">
-                      {a.actorUserId ?? "Sistema"}
+                      {userDisplayName(users, a.actorUserId)}
                     </span>{" "}
-                    {a.action.toLowerCase()}
+                    {auditActionLabel(a.action)}
                   </p>
                 </div>
                 <span className="text-xs text-text-muted">

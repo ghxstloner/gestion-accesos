@@ -210,19 +210,30 @@ export class CredentialService {
         }
       }
     }
+    // Holder and validity default to the approved request (AVSEC): a card is
+    // always tied to its primary beneficiary and can never outlive the
+    // validity window that the access-documents manager approved.
+    const primary = (req.participants ?? []).find((p) => p.role === 'PRIMARY');
+    const approvedUntil = req.validUntil ?? null;
+    const expiresAt = input.expiresAt ?? approvedUntil;
+    if (input.expiresAt && approvedUntil && input.expiresAt > approvedUntil) {
+      throw new ValidationError(
+        'La vigencia del carné no puede exceder la vigencia aprobada en la solicitud',
+      );
+    }
     const cred = Credential.create({
       id: randomUUID(),
       requestId: input.requestId,
       credentialType: input.credentialType,
-      subjectUserId: input.subjectUserId,
-      holderName: input.holderName ?? null,
+      subjectUserId: input.subjectUserId ?? primary?.participantUserId ?? null,
+      holderName: input.holderName ?? primary?.fullNameSnapshot ?? null,
       authorizedZones:
         requestedZones ?? (allowedZones.length ? allowedZones : null),
       cardCode,
       createdBy: actor.userId,
       sequence,
       issuedAt: input.issuedAt ?? null,
-      expiresAt: input.expiresAt ?? null,
+      expiresAt,
       observations: input.observations ?? null,
     });
     // Defensive uniqueness check on the generated credential number.

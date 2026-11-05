@@ -254,6 +254,47 @@ describe('CredentialService — Phase 2', () => {
       ).rejects.toBeInstanceOf(ValidationError);
     });
 
+    it('defaults holder and expiry to the approved request (AVSEC)', async () => {
+      const until = new Date('2027-05-31T00:00:00Z');
+      const req = {
+        ...buildRequest('req-def'),
+        validUntil: until,
+        participants: [
+          {
+            role: 'PRIMARY',
+            participantUserId: 'u-holder',
+            fullNameSnapshot: 'Ana Titular',
+          },
+        ],
+      } as unknown as RequestShape;
+      const { service } = buildService(undefined, { 'req-def': req });
+      const cred = await service.issue(ISSUER, {
+        requestId: 'req-def',
+        credentialType: 'PERMANENT_CARD',
+        subjectUserId: null,
+      });
+      expect(cred.holderName).toBe('Ana Titular');
+      expect(cred.subjectUserId).toBe('u-holder');
+      expect(cred.expiresAt).toEqual(until);
+    });
+
+    it('rejects an expiry beyond the approved validity', async () => {
+      const req = {
+        ...buildRequest('req-exp'),
+        validUntil: new Date('2027-05-31T00:00:00Z'),
+        participants: [],
+      } as unknown as RequestShape;
+      const { service } = buildService(undefined, { 'req-exp': req });
+      await expect(
+        service.issue(ISSUER, {
+          requestId: 'req-exp',
+          credentialType: 'PERMANENT_CARD',
+          subjectUserId: null,
+          expiresAt: new Date('2028-01-01T00:00:00Z'),
+        }),
+      ).rejects.toThrow(/vigencia/);
+    });
+
     it('issues a credential with a per-year sequence number', async () => {
       const { service, repo } = buildService(undefined, {
         'req-3': buildRequest('req-3'),

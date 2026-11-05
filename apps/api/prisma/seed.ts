@@ -440,7 +440,7 @@ async function seedWorkflows(prisma: PrismaClient, adminUserId: string) {
         name: 'Aprobación gerencial',
         description: 'ACCESS_DOCUMENTS_MANAGER aprueba/rechaza',
         assignment: { type: 'ROLE', roleCode: 'ACCESS_DOCUMENTS_MANAGER', companyScoped: true },
-        config: { outcomes: ['APPROVE', 'REJECT'] },
+        config: { outcomes: ['APPROVE', 'RETURN_FOR_CORRECTION', 'REJECT'] },
       },
       {
         key: 'FINALIZE_APPROVED',
@@ -476,6 +476,7 @@ async function seedWorkflows(prisma: PrismaClient, adminUserId: string) {
       { from: 'INTAKE_DOCS', to: 'FINALIZE_REJECTED', action: 'REJECT' },
       { from: 'MANAGER_REVIEW', to: 'FINALIZE_APPROVED', action: 'APPROVE' },
       { from: 'MANAGER_REVIEW', to: 'FINALIZE_REJECTED', action: 'REJECT' },
+      { from: 'MANAGER_REVIEW', to: 'FINALIZE_RETURNED', action: 'RETURN_FOR_CORRECTION' },
       { from: 'FINALIZE_APPROVED', to: 'END', action: 'COMPLETE' },
       { from: 'FINALIZE_REJECTED', to: 'END', action: 'COMPLETE' },
       { from: 'FINALIZE_RETURNED', to: 'END', action: 'COMPLETE' },
