@@ -29,10 +29,12 @@ type RequestRow = PrismaRequest & {
 };
 
 const REQUEST_TYPE_CODES: readonly string[] = [
-  'NEW_PERSONNEL',
-  'TEMPORARY_PERSONNEL',
-  'VEHICLE',
-  'EQUIPMENT',
+  // Must match the REQUEST_TYPE catalog codes (and Prisma enum RequestType)
+  // so the orchestrator can resolve the published workflow for the request.
+  'PERMANENT_CARD',
+  'TEMPORARY_PERSON',
+  'TEMPORARY_VEHICLE',
+  'TEMPORARY_EQUIPMENT',
 ];
 
 function toRequestTypeCode(code: string | null): RequestTypeCode | null {

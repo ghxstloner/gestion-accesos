@@ -92,7 +92,12 @@ export default function RequestsPage() {
   /** Primary beneficiary name for a request, read from the request's snapshot participants list. */
   const primaryName = (request: AccessRequest) => {
     const primary = request.participants.find((p) => p.role === "PRIMARY");
-    return primary?.fullName || "—";
+    if (primary?.fullName) return primary.fullName;
+    // List rows only carry the primary participant id; resolve it locally.
+    const u = request.primaryPersonId
+      ? users.find((x) => x.id === request.primaryPersonId)
+      : undefined;
+    return u ? `${u.firstName} ${u.lastName}` : "—";
   };
   const assignedName = (uid?: string) => {
     if (!uid) return "—";

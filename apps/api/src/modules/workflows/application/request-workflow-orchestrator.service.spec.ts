@@ -79,6 +79,8 @@ class StubPrisma {
 }
 
 class StubRequestService {
+  /** Number of standalone (non-tx) Request persists. */
+  standaloneSaves = 0;
   /** transitions prepared by prepareTransition, in order */
   prepared: Array<{
     requestId: string;
@@ -134,6 +136,7 @@ class StubRequestService {
     _markCommitted?: () => void;
   }): Promise<void> {
     await Promise.resolve();
+    this.standaloneSaves += 1;
     plan._markCommitted?.();
   }
 
@@ -411,6 +414,9 @@ describe('RequestWorkflowOrchestrator', () => {
       expect(engine.starts).toBe(0);
       expect(requests.prepared.map((p) => p.transition)).toEqual(['submit']);
       expect(requests.prepared[0].sideEffectsCommitted).toBe(true);
+      // Regression: the legacy path must PERSIST the new status, not only
+      // emit the event (request stayed DRAFT while history said SUBMITTED).
+      expect(requests.standaloneSaves).toBe(1);
     });
 
     it('is idempotent when an ACTIVE instance already exists (no new start)', async () => {
@@ -466,6 +472,7 @@ describe('RequestWorkflowOrchestrator', () => {
       });
       expect(engine.starts).toBe(0);
       expect(requests.prepared.map((p) => p.transition)).toEqual(['resubmit']);
+      expect(requests.standaloneSaves).toBe(1);
     });
 
     it('keeps an existing ACTIVE workflow instead of starting a second one', async () => {

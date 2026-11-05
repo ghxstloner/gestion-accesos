@@ -304,6 +304,10 @@ export class WorkflowEngineService {
 
     let currentNode: WorkflowNode = node;
     const currentInstance = instance;
+    // Persisted lockVersion BEFORE any in-memory mutation. `currentInstance`
+    // aliases `instance`, so reading instance.lockVersion at commit time would
+    // return the already-incremented value and fail the optimistic lock.
+    const persistedLockVersion = instance.lockVersion;
     let lockVersion = currentInstance.lockVersion;
 
     // Process current node
@@ -491,7 +495,7 @@ export class WorkflowEngineService {
     // enlist the writes there; otherwise open the engine's own tx.
     const commit: WorkflowExecutionCommit = {
       instance: currentInstance,
-      expectedLockVersion: instance.lockVersion,
+      expectedLockVersion: persistedLockVersion,
       nodeInstances: createdNodes,
       tasks: createdTasks,
       transitions,

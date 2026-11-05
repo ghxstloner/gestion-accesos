@@ -108,7 +108,7 @@ export class RequestWorkflowOrchestrator {
 
     if (!hasPublished) {
       // Legacy path — no workflow to drive.
-      await this.requests.commitTransitionSideEffects(plan);
+      await this.requests.saveInTxWithSideEffects(plan);
       this.logger.log(
         `Request ${input.requestId} submitted (no published workflow; legacy path).`,
       );
@@ -166,7 +166,7 @@ export class RequestWorkflowOrchestrator {
       !!(await this.definitions.findPublishedForRequestType(requestType));
 
     if (!hasPublished) {
-      await this.requests.commitTransitionSideEffects(plan);
+      await this.requests.saveInTxWithSideEffects(plan);
       this.logger.log(
         `Request ${input.requestId} resubmitted (no published workflow; legacy path).`,
       );

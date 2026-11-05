@@ -112,6 +112,12 @@ class InMemoryInstanceRepo implements WorkflowInstanceRepositoryPort {
   tasks = new Map<string, WorkflowTask>();
   nodeInstancesByInstance = new Map<string, WorkflowNodeInstance[]>();
   commitCalls: WorkflowExecutionCommit[] = [];
+  /**
+   * Persisted lock_version per instance, held as a VALUE (like the DB column),
+   * not read through the entity reference — otherwise aliasing between the
+   * committed entity and the stored one hides stale-lock bugs.
+   */
+  persistedLock = new Map<string, number>();
 
   findById(id: string) {
     return Promise.resolve(this.instances.get(id) ?? null);
@@ -133,6 +139,7 @@ class InMemoryInstanceRepo implements WorkflowInstanceRepositoryPort {
   }
   save(instance: WorkflowInstance) {
     this.instances.set(instance.id, instance);
+    this.persistedLock.set(instance.id, instance.lockVersion);
     return Promise.resolve();
   }
   saveInTx(instance: WorkflowInstance) {
@@ -143,15 +150,16 @@ class InMemoryInstanceRepo implements WorkflowInstanceRepositoryPort {
   }
   commitExecution(input: WorkflowExecutionCommit) {
     this.commitCalls.push(input);
-    const stored = this.instances.get(input.instance.id);
-    if (stored && stored.lockVersion !== input.expectedLockVersion) {
+    const storedLock = this.persistedLock.get(input.instance.id);
+    if (storedLock !== undefined && storedLock !== input.expectedLockVersion) {
       return Promise.reject(
         new ConflictError(
-          `Optimistic lock mismatch (stored=${stored.lockVersion} expected=${input.expectedLockVersion})`,
+          `Optimistic lock mismatch (stored=${storedLock} expected=${input.expectedLockVersion})`,
         ),
       );
     }
     this.instances.set(input.instance.id, input.instance);
+    this.persistedLock.set(input.instance.id, input.instance.lockVersion);
     for (const t of input.tasks) this.tasks.set(t.id, t);
     const existing = this.nodeInstancesByInstance.get(input.instance.id) ?? [];
     this.nodeInstancesByInstance.set(input.instance.id, [
@@ -432,6 +440,7 @@ describe('WorkflowEngineService (integration with in-memory ports)', () => {
       lockVersion: inst.lockVersion + 5,
     });
     instances.instances.set(inst.id, racing);
+    instances.persistedLock.set(inst.id, racing.lockVersion);
     await expect(
       instances.commitExecution({
         instance: inst,

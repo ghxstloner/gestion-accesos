@@ -64,8 +64,8 @@ export class WorkflowVersionsController {
       pageSize: pageSize ? Number(pageSize) : 20,
     });
     return {
-      items: result.items.map((v) => WorkflowPresenter.toVersionResponse(v)),
       ...result,
+      items: result.items.map((v) => WorkflowPresenter.toVersionResponse(v)),
     };
   }
 

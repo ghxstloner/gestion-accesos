@@ -355,7 +355,7 @@ async function main() {
     if (fixture.credential) {
       const credentialNumber = fixture.number === 'SGA-2026-000098' ? 'CAR-2026-000098' : 'CAR-2026-000099';
       const credential = await prisma.credential.upsert({
-        where: { requestId: row.id },
+        where: { credentialNumber },
         create: {
           credentialNumber,
           requestId: row.id,

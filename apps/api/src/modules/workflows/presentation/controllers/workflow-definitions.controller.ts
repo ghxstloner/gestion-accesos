@@ -73,8 +73,8 @@ export class WorkflowDefinitionsController {
       pageSize: pageSize ? Number(pageSize) : 20,
     });
     return {
-      items: result.items.map((d) => WorkflowPresenter.toDefinitionResponse(d)),
       ...result,
+      items: result.items.map((d) => WorkflowPresenter.toDefinitionResponse(d)),
     };
   }
 
