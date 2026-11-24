@@ -1,0 +1,101 @@
+[
+  {
+    "id": "82bded00-bf21-444f-82ef-02aa8b85c39b",
+    "eventType": "CREATED",
+    "fromStatus": null,
+    "toStatus": "DRAFT",
+    "actorUserId": "417f0b2d-d454-4599-8cb6-dc838da25eb8",
+    "actorRoleCode": "COMPANY_ADMIN",
+    "reasonCode": null,
+    "comment": null,
+    "occurredAt": "2026-11-05T21:56:59.296Z"
+  },
+  {
+    "id": "3ea9ce9d-f417-4c4e-9794-5dadc94fda0c",
+    "eventType": "SUBMITTED",
+    "fromStatus": "DRAFT",
+    "toStatus": "SUBMITTED",
+    "actorUserId": "417f0b2d-d454-4599-8cb6-dc838da25eb8",
+    "actorRoleCode": "COMPANY_ADMIN",
+    "reasonCode": null,
+    "comment": null,
+    "occurredAt": "2026-11-05T21:57:00.043Z"
+  },
+  {
+    "id": "8ce2d175-b00a-4154-b347-b2636adbcf57",
+    "eventType": "STAGE_APPROVED",
+    "fromStatus": "SUBMITTED",
+    "toStatus": "UNDER_DOCUMENT_REVIEW",
+    "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+    "actorRoleCode": "DOCUMENT_RECEIVER",
+    "reasonCode": null,
+    "comment": null,
+    "occurredAt": "2026-11-05T21:57:14.438Z"
+  },
+  {
+    "id": "0bdb1050-f647-4fc5-9071-88515eac15b7",
+    "eventType": "RETURNED",
+    "fromStatus": "UNDER_DOCUMENT_REVIEW",
+    "toStatus": "RETURNED_FOR_CORRECTION",
+    "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+    "actorRoleCode": "DOCUMENT_RECEIVER",
+    "reasonCode": "INCOMPLETE_DOCS",
+    "comment": "Devolución de prueba: documento de identidad ilegible",
+    "occurredAt": "2026-11-05T21:57:15.150Z"
+  },
+  {
+    "id": "24256d3e-768f-420d-9cfb-9f8aa3da2873",
+    "eventType": "RESUBMITTED",
+    "fromStatus": "RETURNED_FOR_CORRECTION",
+    "toStatus": "SUBMITTED",
+    "actorUserId": "417f0b2d-d454-4599-8cb6-dc838da25eb8",
+    "actorRoleCode": "COMPANY_ADMIN",
+    "reasonCode": null,
+    "comment": null,
+    "occurredAt": "2026-11-05T21:57:15.854Z"
+  },
+  {
+    "id": "4e013cde-23a8-44e9-9533-8c937133fa6e",
+    "eventType": "STAGE_APPROVED",
+    "fromStatus": "SUBMITTED",
+    "toStatus": "UNDER_DOCUMENT_REVIEW",
+    "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+    "actorRoleCode": "DOCUMENT_RECEIVER",
+    "reasonCode": null,
+    "comment": null,
+    "occurredAt": "2026-11-05T21:57:16.530Z"
+  },
+  {
+    "id": "76a5cdfd-16ab-4ae4-a7af-63e0530dc79e",
+    "eventType": "DOCUMENT_APPROVED",
+    "fromStatus": "UNDER_DOCUMENT_REVIEW",
+    "toStatus": "DOCUMENTS_APPROVED",
+    "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+    "actorRoleCode": "DOCUMENT_RECEIVER",
+    "reasonCode": null,
+    "comment": "Documentación conforme",
+    "occurredAt": "2026-11-05T21:57:17.242Z"
+  },
+  {
+    "id": "91c0b444-536a-44a1-8e3e-47082b599554",
+    "eventType": "STAGE_APPROVED",
+    "fromStatus": "DOCUMENTS_APPROVED",
+    "toStatus": "PENDING_FINAL_APPROVAL",
+    "actorUserId": "2fd20caf-bbb2-4531-9d28-6bbe46fa90b9",
+    "actorRoleCode": "ACCESS_DOCUMENTS_MANAGER",
+    "reasonCode": null,
+    "comment": null,
+    "occurredAt": "2026-11-05T21:57:31.651Z"
+  },
+  {
+    "id": "70885909-e6c8-4f90-9644-74647e0cf4af",
+    "eventType": "APPROVED",
+    "fromStatus": "PENDING_FINAL_APPROVAL",
+    "toStatus": "APPROVED",
+    "actorUserId": "2fd20caf-bbb2-4531-9d28-6bbe46fa90b9",
+    "actorRoleCode": "ACCESS_DOCUMENTS_MANAGER",
+    "reasonCode": null,
+    "comment": "Aprobación final",
+    "occurredAt": "2026-11-05T21:57:33.647Z"
+  }
+]

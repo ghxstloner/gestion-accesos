@@ -1,0 +1,212 @@
+[
+  {
+    "t": "2026-11-05T21:56:57.283Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta)",
+    "step": "inicio de sesión",
+    "http": 200,
+    "note": ""
+  },
+  {
+    "t": "2026-11-05T21:56:57.963Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta)",
+    "step": "consulta catálogo de tipos",
+    "http": 200,
+    "note": "tipo=TEMPORARY_PERSON"
+  },
+  {
+    "t": "2026-11-05T21:56:58.622Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta)",
+    "step": "consulta firmantes autorizados de su empresa",
+    "http": 200,
+    "note": "firmante=2bd70c45"
+  },
+  {
+    "t": "2026-11-05T21:56:59.305Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta)",
+    "step": "crea solicitud en borrador",
+    "http": 201,
+    "note": "estado=DRAFT"
+  },
+  {
+    "t": "2026-11-05T21:57:00.053Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta)",
+    "step": "transición \"submit\"",
+    "http": 201,
+    "note": "estado=SUBMITTED folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:13.770Z",
+    "actor": "Receptor documental (AITSA)",
+    "step": "inicio de sesión",
+    "http": 200,
+    "note": ""
+  },
+  {
+    "t": "2026-11-05T21:57:14.443Z",
+    "actor": "Receptor documental (AITSA)",
+    "step": "transición \"advance_to_document_review\"",
+    "http": 201,
+    "note": "estado=UNDER_DOCUMENT_REVIEW folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:15.167Z",
+    "actor": "Receptor documental (AITSA)",
+    "step": "transición \"return\"",
+    "http": 201,
+    "note": "estado=RETURNED_FOR_CORRECTION folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:15.864Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta)",
+    "step": "transición \"resubmit\"",
+    "http": 201,
+    "note": "estado=SUBMITTED folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:16.534Z",
+    "actor": "Receptor documental (AITSA)",
+    "step": "transición \"advance_to_document_review\"",
+    "http": 201,
+    "note": "estado=UNDER_DOCUMENT_REVIEW folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:17.253Z",
+    "actor": "Receptor documental (AITSA)",
+    "step": "transición \"approve_documents\"",
+    "http": 201,
+    "note": "estado=DOCUMENTS_APPROVED folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:30.978Z",
+    "actor": "Gestor de documentos de acceso (AITSA)",
+    "step": "inicio de sesión",
+    "http": 200,
+    "note": ""
+  },
+  {
+    "t": "2026-11-05T21:57:31.656Z",
+    "actor": "Gestor de documentos de acceso (AITSA)",
+    "step": "transición \"advance_to_final\"",
+    "http": 201,
+    "note": "estado=PENDING_FINAL_APPROVAL folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:32.323Z",
+    "actor": "Receptor documental (AITSA) — CONTROL NEGATIVO",
+    "step": "transición \"approve_final\"",
+    "http": 403,
+    "note": "estado=403 folio=-"
+  },
+  {
+    "t": "2026-11-05T21:57:32.978Z",
+    "actor": "Solicitante (Admin. empresa Contratista Delta) — CONTROL NEGATIVO",
+    "step": "transición \"approve_final\"",
+    "http": 403,
+    "note": "estado=403 folio=-"
+  },
+  {
+    "t": "2026-11-05T21:57:33.656Z",
+    "actor": "Gestor de documentos de acceso (AITSA)",
+    "step": "transición \"approve_final\"",
+    "http": 201,
+    "note": "estado=APPROVED folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:34.315Z",
+    "actor": "Gestor de documentos de acceso (AITSA)",
+    "step": "consulta solicitud",
+    "http": 200,
+    "note": "estado=APPROVED folio=SGA-2026-000007"
+  },
+  {
+    "t": "2026-11-05T21:57:48.036Z",
+    "actor": "Emisor de carnés (AITSA)",
+    "step": "inicio de sesión",
+    "http": 200,
+    "note": ""
+  },
+  {
+    "t": "2026-11-05T21:57:48.730Z",
+    "actor": "Emisor de carnés (AITSA)",
+    "step": "crea credencial",
+    "http": 201,
+    "note": "credencial=PER-2026-000003 estado=PENDING_PRODUCTION"
+  },
+  {
+    "t": "2026-11-05T21:57:49.403Z",
+    "actor": "Emisor de carnés (AITSA)",
+    "step": "credencial \"start_production\"",
+    "http": 200,
+    "note": "estado=IN_PRODUCTION"
+  },
+  {
+    "t": "2026-11-05T21:57:50.074Z",
+    "actor": "Emisor de carnés (AITSA)",
+    "step": "credencial \"mark_ready\"",
+    "http": 200,
+    "note": "estado=READY_FOR_DELIVERY"
+  },
+  {
+    "t": "2026-11-05T21:57:50.747Z",
+    "actor": "Emisor de carnés (AITSA)",
+    "step": "registra entrega (receptor, documento, fecha/hora)",
+    "http": 200,
+    "note": "estado=DELIVERED"
+  },
+  {
+    "t": "2026-11-05T21:58:04.463Z",
+    "actor": "Administrador general",
+    "step": "inicio de sesión",
+    "http": 200,
+    "note": ""
+  },
+  {
+    "t": "2026-11-05T21:58:05.130Z",
+    "actor": "Administrador general",
+    "step": "historial de la solicitud",
+    "http": 200,
+    "note": "9 eventos: DRAFT → SUBMITTED → UNDER_DOCUMENT_REVIEW → RETURNED_FOR_CORRECTION → SUBMITTED → UNDER_DOCUMENT_REVIEW → DOCUMENTS_APPROVED → PENDING_FINAL_APPROVAL → APPROVED"
+  },
+  {
+    "t": "2026-11-05T21:58:05.794Z",
+    "actor": "Administrador general",
+    "step": "consulta auditoría de la solicitud",
+    "http": 200,
+    "note": "9 eventos: request.created, request.submit, request.advance_to_document_review, request.return, request.resubmit, request.advance_to_document_review, request.approve_documents, request.advance_to_final, request.approve_final"
+  },
+  {
+    "t": "2026-11-05T21:58:19.525Z",
+    "actor": "Admin. de OTRA empresa",
+    "step": "inicio de sesión",
+    "http": 200,
+    "note": ""
+  },
+  {
+    "t": "2026-11-05T21:58:20.182Z",
+    "actor": "Admin. de OTRA empresa",
+    "step": "CONTROL NEGATIVO: intenta leer la solicitud ajena",
+    "http": 403,
+    "note": "DENEGADO (esperado)"
+  },
+  {
+    "t": "2026-11-05T21:58:20.840Z",
+    "actor": "Admin. de OTRA empresa",
+    "step": "CONTROL NEGATIVO: intenta leer la credencial ajena",
+    "http": 403,
+    "note": "DENEGADO (esperado)"
+  },
+  {
+    "t": "2026-11-05T21:58:21.497Z",
+    "actor": "Administrador general",
+    "step": "CONTROL NEGATIVO: admin general intenta crear en nombre de empresa",
+    "http": 403,
+    "note": "DENEGADO (segregación de funciones)"
+  },
+  {
+    "t": "2026-11-05T21:58:22.152Z",
+    "actor": "Anónimo",
+    "step": "CONTROL NEGATIVO: acceso sin credenciales",
+    "http": 401,
+    "note": "DENEGADO (esperado)"
+  }
+]

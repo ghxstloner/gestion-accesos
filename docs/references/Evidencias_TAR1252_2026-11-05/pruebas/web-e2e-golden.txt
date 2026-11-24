@@ -1,0 +1,8 @@
+
+Running 2 tests using 1 worker
+
+  -  1 [chromium] › e2e\golden-path.spec.ts:73:7 › SGA golden-path lifecycle (UI + real API) › lifecycle walk: request → review → issue → deliver + UI renders every stage
+  ok 2 [chromium] › e2e\golden-path.spec.ts:130:7 › SGA golden-path lifecycle (UI + real API) › notification bell + alerts surface is observable in UI (1.5s)
+
+  1 skipped
+  1 passed (4.2s)

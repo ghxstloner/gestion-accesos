@@ -1,0 +1,11 @@
+
+Running 5 tests using 1 worker
+
+  -  1 [chromium] › e2e\golden-path.spec.ts:73:7 › SGA golden-path lifecycle (UI + real API) › lifecycle walk: request → review → issue → deliver + UI renders every stage
+  ok 2 [chromium] › e2e\golden-path.spec.ts:130:7 › SGA golden-path lifecycle (UI + real API) › notification bell + alerts surface is observable in UI (2.6s)
+  ok 3 [chromium] › e2e\lifecycle.spec.ts:21:7 › SGA lifecycle (golden path through UI) › SYSTEM_ADMIN logs in and sees the dashboard (999ms)
+  ok 4 [chromium] › e2e\lifecycle.spec.ts:36:7 › SGA lifecycle (golden path through UI) › authenticated navigation reaches audit and alerts pages (1.8s)
+  -  5 [chromium] › e2e\lifecycle.spec.ts:55:7 › SGA lifecycle (golden path through UI) › COMPANY_ADMIN on a different tenant is contained
+
+  2 skipped
+  3 passed (20.7s)

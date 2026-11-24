@@ -1,0 +1,233 @@
+{
+  "items": [
+    {
+      "id": "35117c28-1c39-4889-9f44-8ab0d5ef0035",
+      "actorUserId": "2fd20caf-bbb2-4531-9d28-6bbe46fa90b9",
+      "actorCompanyId": "de477899-46c4-4534-a1b7-3ea73639c4b8",
+      "action": "request.approve_final",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "PENDING_FINAL_APPROVAL"
+      },
+      "newData": {
+        "status": "APPROVED",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": "Aprobación final",
+        "actorRoles": [
+          "ACCESS_DOCUMENTS_MANAGER"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:33.648Z"
+    },
+    {
+      "id": "2d34b7d7-537e-44ad-9449-21ac7f0e2e95",
+      "actorUserId": "2fd20caf-bbb2-4531-9d28-6bbe46fa90b9",
+      "actorCompanyId": "de477899-46c4-4534-a1b7-3ea73639c4b8",
+      "action": "request.advance_to_final",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "DOCUMENTS_APPROVED"
+      },
+      "newData": {
+        "status": "PENDING_FINAL_APPROVAL",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": null,
+        "actorRoles": [
+          "ACCESS_DOCUMENTS_MANAGER"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:31.653Z"
+    },
+    {
+      "id": "e0049250-13de-4969-95c2-0b2a7309d454",
+      "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+      "actorCompanyId": "de477899-46c4-4534-a1b7-3ea73639c4b8",
+      "action": "request.approve_documents",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "UNDER_DOCUMENT_REVIEW"
+      },
+      "newData": {
+        "status": "DOCUMENTS_APPROVED",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": "Documentación conforme",
+        "actorRoles": [
+          "DOCUMENT_RECEIVER"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:17.245Z"
+    },
+    {
+      "id": "111df65f-77a9-4f64-b727-551e764e0f48",
+      "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+      "actorCompanyId": "de477899-46c4-4534-a1b7-3ea73639c4b8",
+      "action": "request.advance_to_document_review",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "SUBMITTED"
+      },
+      "newData": {
+        "status": "UNDER_DOCUMENT_REVIEW",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": null,
+        "actorRoles": [
+          "DOCUMENT_RECEIVER"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:16.531Z"
+    },
+    {
+      "id": "2e86d5e6-f0c2-4dda-8ed8-54104a287b0c",
+      "actorUserId": "417f0b2d-d454-4599-8cb6-dc838da25eb8",
+      "actorCompanyId": "6cc0fda4-e0c6-4964-89bb-055dae5f99bb",
+      "action": "request.resubmit",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "RETURNED_FOR_CORRECTION"
+      },
+      "newData": {
+        "status": "SUBMITTED",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": null,
+        "actorRoles": [
+          "COMPANY_ADMIN"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:15.856Z"
+    },
+    {
+      "id": "b950c7b4-3790-47e7-bc29-f49dc2542e90",
+      "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+      "actorCompanyId": "de477899-46c4-4534-a1b7-3ea73639c4b8",
+      "action": "request.return",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "UNDER_DOCUMENT_REVIEW"
+      },
+      "newData": {
+        "status": "RETURNED_FOR_CORRECTION",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": "Devolución de prueba: documento de identidad ilegible",
+        "actorRoles": [
+          "DOCUMENT_RECEIVER"
+        ],
+        "reasonCode": "INCOMPLETE_DOCS"
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:15.153Z"
+    },
+    {
+      "id": "5af63d37-9dae-427d-b57d-2379970117fd",
+      "actorUserId": "00da3c72-f37c-4406-8e0e-7a30a30317ca",
+      "actorCompanyId": "de477899-46c4-4534-a1b7-3ea73639c4b8",
+      "action": "request.advance_to_document_review",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "SUBMITTED"
+      },
+      "newData": {
+        "status": "UNDER_DOCUMENT_REVIEW",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": null,
+        "actorRoles": [
+          "DOCUMENT_RECEIVER"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:14.440Z"
+    },
+    {
+      "id": "6cb2942b-402c-46eb-a6d8-9404018a83af",
+      "actorUserId": "417f0b2d-d454-4599-8cb6-dc838da25eb8",
+      "actorCompanyId": "6cc0fda4-e0c6-4964-89bb-055dae5f99bb",
+      "action": "request.submit",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": {
+        "status": "DRAFT"
+      },
+      "newData": {
+        "status": "SUBMITTED",
+        "requestNumber": "SGA-2026-000007"
+      },
+      "metadata": {
+        "comment": null,
+        "actorRoles": [
+          "COMPANY_ADMIN"
+        ],
+        "reasonCode": null
+      },
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:57:00.046Z"
+    },
+    {
+      "id": "d784d0f5-2b6e-4f90-b27e-469c321941ec",
+      "actorUserId": "417f0b2d-d454-4599-8cb6-dc838da25eb8",
+      "actorCompanyId": "6cc0fda4-e0c6-4964-89bb-055dae5f99bb",
+      "action": "request.created",
+      "aggregateType": "request",
+      "aggregateId": "4a0523d5-bd6d-4ab2-ae15-1182645143f5",
+      "previousData": null,
+      "newData": {
+        "status": "DRAFT",
+        "companyId": "6cc0fda4-e0c6-4964-89bb-055dae5f99bb"
+      },
+      "metadata": null,
+      "ipAddress": null,
+      "userAgent": null,
+      "correlationId": null,
+      "occurredAt": "2026-11-05T21:56:59.299Z"
+    }
+  ],
+  "total": 9,
+  "page": 1,
+  "pageSize": 100
+}
