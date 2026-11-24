@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -10,7 +11,13 @@ import { EnvironmentVariables, NodeEnv } from './config/env.validation';
 import { EmptyStringToUndefinedPipe } from './common/presentation/pipes/empty-string-to-undefined.pipe';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+  });
+  // Behind the Apache reverse proxy every request arrives from 127.0.0.1.
+  // Trust X-Forwarded-For only from loopback so the throttler and audit log
+  // see the real client IP (and remote clients cannot spoof it).
+  app.set('trust proxy', 'loopback');
   const config = app.get(ConfigService<EnvironmentVariables, true>);
   const env = config.get<NodeEnv>('NODE_ENV') ?? NodeEnv.Development;
   const port = config.get<number>('PORT') ?? 4000;
