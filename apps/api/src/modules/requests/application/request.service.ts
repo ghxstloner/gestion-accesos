@@ -380,6 +380,7 @@ export class RequestService {
         req.addAccessArea(this.makeAccessAreaLink(id, aa));
     }
 
+    req.markEdited();
     await this.requests.save(req);
     return req;
   }

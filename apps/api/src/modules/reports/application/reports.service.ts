@@ -106,48 +106,57 @@ export class ReportsService {
     }));
   }
 
-  /** Returned + rejected requests broken down by rejection reason. */
+  /**
+   * Returned + rejected requests broken down by reason.
+   *
+   * The reason is recorded on the RETURNED / REJECTED request event
+   * (`reasonCode`, a REJECTION_REASON catalog code); `Request.rejectionReasonId`
+   * is never populated by the transitions, so grouping by it always reported
+   * "Sin motivo especificado". Every return counts, including requests that
+   * were later corrected and approved.
+   */
   async returnedRejectedByReason(scope: ActorScoped) {
-    const where = this.requestWhere(scope);
-    const [returned, rejected] = await Promise.all([
-      this.prisma.request.groupBy({
-        by: ['rejectionReasonId'],
-        where: { ...where, status: 'RETURNED_FOR_CORRECTION' },
-        _count: { _all: true },
-      }),
-      this.prisma.request.groupBy({
-        by: ['rejectionReasonId'],
-        where: { ...where, status: 'REJECTED' },
-        _count: { _all: true },
-      }),
-    ]);
-    const ids = Array.from(
+    const rows = await this.prisma.requestEvent.groupBy({
+      by: ['eventType', 'reasonCode'],
+      where: {
+        eventType: { in: ['RETURNED', 'REJECTED'] },
+        request: this.requestWhere(scope),
+      },
+      _count: { _all: true },
+    });
+    const codes = Array.from(
       new Set(
-        [...returned, ...rejected]
-          .map((r) => r.rejectionReasonId)
-          .filter((v): v is string => Boolean(v)),
+        rows.map((r) => r.reasonCode).filter((v): v is string => Boolean(v)),
       ),
     );
-    const items = ids.length
-      ? await this.prisma.catalogItem.findMany({ where: { id: { in: ids } } })
+    const items = codes.length
+      ? await this.prisma.catalogItem.findMany({
+          where: {
+            kind: 'REJECTION_REASON',
+            OR: [{ code: { in: codes } }, { id: { in: codes } }],
+          },
+        })
       : [];
-    const map = new Map(items.map((i) => [i.id, i]));
-    const rowFor = (id: string | null) =>
-      id && map.has(id)
-        ? { id, name: map.get(id).name }
-        : { id: null, name: 'Sin motivo especificado' };
-    return [
-      ...returned.map((r) => ({
-        outcome: 'RETURNED' as const,
-        reason: rowFor(r.rejectionReasonId),
+    const byKey = new Map<string, { id: string; name: string }>();
+    for (const i of items) {
+      byKey.set(i.code, { id: i.id, name: i.name });
+      byKey.set(i.id, { id: i.id, name: i.name });
+    }
+    const rowFor = (code: string | null) =>
+      (code && byKey.get(code)) || {
+        id: null,
+        name: 'Sin motivo especificado',
+      };
+    return rows
+      .map((r) => ({
+        outcome:
+          r.eventType === 'RETURNED'
+            ? ('RETURNED' as const)
+            : ('REJECTED' as const),
+        reason: rowFor(r.reasonCode),
         count: r._count._all,
-      })),
-      ...rejected.map((r) => ({
-        outcome: 'REJECTED' as const,
-        reason: rowFor(r.rejectionReasonId),
-        count: r._count._all,
-      })),
-    ];
+      }))
+      .sort((a, b) => b.count - a.count);
   }
 
   /** Credentials issued / delivered / suspended / revoked / expired / replaced. */

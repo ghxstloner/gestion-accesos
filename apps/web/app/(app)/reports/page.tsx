@@ -40,7 +40,20 @@ import {
   type SlaReport,
   type ReasonOutcome,
 } from "@/hooks/api-hooks";
-import { formatDateTime } from "@/lib/constants";
+import {
+  CREDENTIAL_STATUS_LABELS,
+  REQUEST_STATUS_META,
+  formatDate,
+  formatDateTime,
+} from "@/lib/constants";
+import { toFrontendRequestStatus } from "@/lib/request-mapping";
+
+const requestStatusLabel = (code: string) =>
+  REQUEST_STATUS_META[toFrontendRequestStatus(code)]?.label ?? code;
+const OUTCOME_LABELS: Record<string, string> = {
+  RETURNED: "Devuelta",
+  REJECTED: "Rechazada",
+};
 
 /**
  * Operational reports landing — each aggregate report is rendered by its
@@ -208,7 +221,7 @@ function RequestsByStatusCard({ range }: { range: ReportRange }) {
         data={state.data}
         render={(items) => (
           <CountList
-            items={items.map((x) => ({ label: x.status, count: x.count }))}
+            items={items.map((x) => ({ label: requestStatusLabel(x.status), count: x.count }))}
           />
         )}
       />
@@ -226,7 +239,7 @@ function RequestsByTypeCard({ range }: { range: ReportRange }) {
         render={(items) => (
           <CountList
             items={items.map((x) => ({
-              label: `${x.name} (${x.code})`,
+              label: x.name,
               count: x.count,
             }))}
           />
@@ -283,7 +296,7 @@ function ReturnedRejectedCard({ range }: { range: ReportRange }) {
         render={(items) => (
           <CountList
             items={items.map((x) => ({
-              label: `${x.outcome}: ${x.reason.name}`,
+              label: `${OUTCOME_LABELS[x.outcome] ?? x.outcome}: ${x.reason.name}`,
               count: x.count,
             }))}
           />
@@ -302,7 +315,10 @@ function CredentialsByStatusCard({ range }: { range: ReportRange }) {
         data={state.data}
         render={(items) => (
           <CountList
-            items={items.map((x) => ({ label: x.status, count: x.count }))}
+            items={items.map((x) => ({
+              label: CREDENTIAL_STATUS_LABELS[x.status] ?? x.status,
+              count: x.count,
+            }))}
           />
         )}
       />
@@ -337,7 +353,7 @@ function CredentialsExpiringCard({ range }: { range: ReportRange }) {
                       <strong>{c.credentialNumber}</strong> · {c.holderName ?? "—"}
                     </span>
                     <span className="text-muted-foreground">
-                      {formatDateTime(c.expiresAt)}
+                      {formatDate(c.expiresAt)}
                     </span>
                   </li>
                 ))}

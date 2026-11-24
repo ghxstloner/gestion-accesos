@@ -24,7 +24,7 @@ import {
 import { IsString } from 'class-validator';
 import type { Response } from 'express';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { Readable } from 'node:stream';
 import { AuthenticatedUser } from '../../../../common/presentation/decorators/authenticated-user';
@@ -35,6 +35,7 @@ import {
 } from '../../../../common/domain/errors/domain-error';
 import { RequirePermissions } from '../../../../common/presentation/decorators/permissions.decorator';
 import { CredentialService } from '../../application/credential.service';
+import { PrismaService } from '../../../../common/infrastructure/prisma/prisma.service';
 import { CredentialMapper } from '../../infrastructure/persistence/mappers/credential.mapper';
 import {
   CorrectDeliveryDto,
@@ -69,6 +70,7 @@ export class CredentialsController {
   constructor(
     private readonly credentialService: CredentialService,
     @Inject(FILE_STORAGE) private readonly storage: FileStoragePort,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Post()
@@ -196,6 +198,40 @@ export class CredentialsController {
   ): Promise<string> {
     const cred = await this.credentialService.getById(actor, id);
     const props = cred.toProps();
+    // Human-readable context for the printed sheet: request folio, zone names
+    // (authorizedZones stores ACCESS_AREA catalog ids) and the holder photo.
+    const request: { requestNumber: string | null } | null =
+      await this.prisma.request.findUnique({
+        where: { id: cred.requestId },
+        select: { requestNumber: true },
+      });
+    const areas: { id: string; code: string; name: string }[] = cred
+      .authorizedZones.length
+      ? await this.prisma.catalogItem.findMany({
+          where: { id: { in: [...cred.authorizedZones] } },
+          select: { id: true, code: true, name: true },
+        })
+      : [];
+    const photoFile: { storageKey: string; mimeType: string } | null =
+      props.photoFileId
+        ? await this.prisma.fileMetadata.findUnique({
+            where: { id: props.photoFileId },
+            select: { storageKey: true, mimeType: true },
+          })
+        : null;
+    let photoDataUrl: string | null = null;
+    if (photoFile) {
+      const location = this.storage.resolveReadLocation(photoFile.storageKey);
+      if (location) {
+        try {
+          const bytes = await readFile(location.path);
+          photoDataUrl = `data:${photoFile.mimeType};base64,${bytes.toString('base64')}`;
+        } catch {
+          photoDataUrl = null;
+        }
+      }
+    }
+    const areaById = new Map(areas.map((a) => [a.id, `${a.code} — ${a.name}`]));
     return renderCredentialCard({
       credentialNumber: cred.credentialNumber,
       cardCode: cred.cardCode,
@@ -203,9 +239,11 @@ export class CredentialsController {
       credentialType: cred.credentialType,
       issuedAt: cred.issuedAt,
       expiresAt: cred.expiresAt,
-      authorizedZones: cred.authorizedZones,
+      authorizedZones: cred.authorizedZones.map((z) => areaById.get(z) ?? z),
       observations: cred.observations ?? null,
       requestId: cred.requestId,
+      requestNumber: request?.requestNumber ?? null,
+      photoDataUrl,
       producedAt: props.producedAt,
       readyAt: props.readyAt,
     });
@@ -427,10 +465,29 @@ function renderCredentialCard(input: {
   authorizedZones: readonly string[];
   observations: string | null;
   requestId: string;
+  requestNumber?: string | null;
+  photoDataUrl?: string | null;
   producedAt: Date | null;
   readyAt: Date | null;
 }): string {
-  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '—');
+  // Calendar dates are stored at midnight UTC; format them in UTC so the
+  // printed day matches the approved validity (dd/mm/yyyy, Panamá style).
+  const iso = (d: Date | null) =>
+    d
+      ? d.toLocaleDateString('es-PA', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+      : '—';
+  const typeLabel =
+    CREDENTIAL_TYPE_LABELS[input.credentialType] ?? input.credentialType;
+  const generatedAt = new Date().toLocaleString('es-PA', {
+    timeZone: 'America/Panama',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
   const holderName = input.holderName?.trim() || 'Pendiente';
   const zones = input.authorizedZones.length
     ? input.authorizedZones.map((z) => `<li>${escapeHtml(z)}</li>`).join('')
@@ -464,12 +521,12 @@ function renderCredentialCard(input: {
     <h1>SGA — Credencial de Acceso</h1>
     <div class="meta">
       <div><strong>N°:</strong> ${escapeHtml(input.credentialNumber)}</div>
-      <div><strong>Solicitud:</strong> ${escapeHtml(input.requestId)}</div>
+      <div><strong>Solicitud:</strong> ${escapeHtml(input.requestNumber ?? input.requestId)}</div>
     </div>
   </header>
   <section class="card">
-    <div class="photo">Foto pendiente</div>
-    <div class="row"><span class="label">Tipo de credencial</span><span>${escapeHtml(input.credentialType)}</span></div>
+    ${input.photoDataUrl ? `<img class="photo" style="object-fit: cover;" alt="Fotografía del titular" src="${input.photoDataUrl}" />` : '<div class="photo">Foto pendiente</div>'}
+    <div class="row"><span class="label">Tipo de credencial</span><span>${escapeHtml(typeLabel)}</span></div>
     <div class="row"><span class="label">Titular</span><span>${escapeHtml(holderName)}</span></div>
     <div class="row"><span class="label">Código de tarjeta</span><span>${input.cardCode ? escapeHtml(input.cardCode) : '<span class="pending">Pendiente de codificación</span>'}</span></div>
     <div class="row"><span class="label">Fecha de emisión</span><span>${iso(input.issuedAt)}</span></div>
@@ -479,7 +536,7 @@ function renderCredentialCard(input: {
     <div class="stamp">Válido únicamente con identificación oficial</div>
   </section>
   <p class="footer">
-    Documento generado por SGA el ${new Date().toISOString()} ·
+    Documento generado por SGA el ${escapeHtml(generatedAt)} ·
     Campos en <span class="pending">Pendiente</span> deben ser completados por personal autorizado.
     Este documento no sustituye la validación física del carné.
   </p>
@@ -487,6 +544,13 @@ function renderCredentialCard(input: {
 </body>
 </html>`;
 }
+
+const CREDENTIAL_TYPE_LABELS: Record<string, string> = {
+  PERMANENT_CARD: 'Carné permanente',
+  TEMPORARY_PERSON_PASS: 'Pase temporal de persona',
+  TEMPORARY_VEHICLE_PASS: 'Pase temporal de vehículo',
+  TEMPORARY_EQUIPMENT_PASS: 'Pase temporal de herramienta o equipo',
+};
 
 function escapeHtml(value: string): string {
   return value

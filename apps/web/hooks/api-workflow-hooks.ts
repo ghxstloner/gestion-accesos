@@ -331,7 +331,7 @@ export function useReviewTasksQuery(filters?: { status?: string; taskType?: stri
   const params = new URLSearchParams();
   if (filters?.status) params.set('status', filters.status);
   if (filters?.taskType) params.set('taskType', filters.taskType);
-  params.set('pageSize', '200');
+  params.set('pageSize', '100');
   return useQuery({
     queryKey: ['review-tasks', filters],
     queryFn: () => apiFetch<{ items: ReviewTaskResponse[]; total: number }>(`/reviews?${params}`),
@@ -440,7 +440,7 @@ export function useCredentialsQuery(filters?: {
   if (filters?.credentialType) params.set('credentialType', filters.credentialType);
   if (filters?.requestId) params.set('requestId', filters.requestId);
   if (filters?.subjectUserId) params.set('subjectUserId', filters.subjectUserId);
-  params.set('pageSize', '200');
+  params.set('pageSize', '100');
   return useQuery({
     queryKey: ['credentials', filters],
     queryFn: () => apiFetch<{ items: CredentialResponse[]; total: number }>(`/credentials?${params}`),

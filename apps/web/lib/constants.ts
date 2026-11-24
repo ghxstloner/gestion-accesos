@@ -87,10 +87,15 @@ export function formatDate(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '—';
+  // Calendar dates (validFrom/validUntil, expiries) come as "YYYY-MM-DD" or as
+  // midnight UTC. Rendering them in the browser's zone (Panamá, UTC−5) would
+  // show the previous day, so those are formatted in UTC.
+  const isCalendarDate = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(iso);
   return d.toLocaleDateString('es-PA', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    ...(isCalendarDate ? { timeZone: 'UTC' } : {}),
   });
 }
 
@@ -119,3 +124,46 @@ export function calcAge(birthDate: string): number | null {
 export function genId(prefix = 'id'): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
 }
+
+/** Credential lifecycle states (backend `CredentialStatus`) in Spanish. */
+export const CREDENTIAL_STATUS_LABELS: Record<string, string> = {
+  PENDING_PRODUCTION: 'Pendiente de confección',
+  IN_PRODUCTION: 'En confección',
+  READY_FOR_DELIVERY: 'Lista para entrega',
+  DELIVERED: 'Entregada',
+  SUSPENDED: 'Suspendida',
+  REVOKED: 'Revocada',
+  EXPIRED: 'Vencida',
+  CANCELLED: 'Cancelada',
+};
+
+/** Credential kinds (backend `CredentialType`) in Spanish. */
+export const CREDENTIAL_TYPE_LABELS: Record<string, string> = {
+  PERMANENT_CARD: 'Carné permanente',
+  TEMPORARY_PERSON_PASS: 'Pase temporal de persona',
+  TEMPORARY_VEHICLE_PASS: 'Pase temporal de vehículo',
+  TEMPORARY_EQUIPMENT_PASS: 'Pase temporal de herramienta o equipo',
+};
+
+/** Credential event types (backend `EventType`) in Spanish. */
+export const CREDENTIAL_EVENT_LABELS: Record<string, string> = {
+  CREATED: 'Credencial creada',
+  STARTED_PRODUCTION: 'Confección iniciada',
+  MARKED_READY: 'Lista para entrega',
+  DELIVERED: 'Entregada al titular',
+  RETURNED_TO_PRODUCTION: 'Devuelta a confección',
+  REVERTED_PRODUCTION: 'Confección revertida',
+  CORRECTED_DELIVERY: 'Entrega corregida',
+  CANCELLED: 'Cancelada',
+  SUSPENDED: 'Suspendida',
+  REACTIVATED: 'Reactivada',
+  ACTIVATED: 'Activada',
+  EXPIRED: 'Vencida',
+  REVOKED: 'Revocada',
+  REPLACED: 'Repuesta',
+  PHOTO_CAPTURED: 'Fotografía capturada',
+  PHOTO_UPLOADED: 'Fotografía cargada',
+  PHOTO_REUSED: 'Fotografía reutilizada',
+  CUSTODY_DEPOSITED: 'Depositada en custodia',
+  CUSTODY_RETURNED: 'Retirada de custodia',
+};

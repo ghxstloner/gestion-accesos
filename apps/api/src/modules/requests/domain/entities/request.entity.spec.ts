@@ -186,3 +186,23 @@ describe('Request entity — addParticipant snapshot rules', () => {
     ).not.toThrow();
   });
 });
+
+describe('Request.markEdited (optimistic lock on edits)', () => {
+  it('advances the version by exactly one per edit so the repository lock accepts the save', () => {
+    const req = mkRequest();
+    const created = req.version;
+    req.updateDetails({ reason: 'Edited reason' });
+    req.addParticipant(mkParticipant());
+    req.markEdited();
+    expect(req.version).toBe(created + 1);
+  });
+
+  it('works on a request returned for correction (resubmission edits)', () => {
+    const req = mkRequest();
+    req.applyTransition('SUBMITTED');
+    req.applyTransition('RETURNED_FOR_CORRECTION');
+    const before = req.version;
+    req.markEdited();
+    expect(req.version).toBe(before + 1);
+  });
+});

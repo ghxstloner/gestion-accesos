@@ -14,6 +14,7 @@ import type {
   User,
   ZoneColor,
 } from "@/lib/types";
+import { mapBackendRoleToFrontend } from "@/lib/role-mapping";
 
 const STATUS_FROM_API: Record<string, RequestStatus> = {
   DRAFT: "BORRADOR",
@@ -296,8 +297,14 @@ export function toAccessRequest(
         event.eventType === "STAGE_APPROVED" && STAGE_LABELS[event.toStatus]
           ? STAGE_LABELS[event.toStatus]
           : (EVENT_LABELS[event.eventType] ?? event.eventType),
-      actor: nameForUser(event.actorUserId),
-      actorRole: "SOLICITANTE" as Role,
+      actor: event.actorUserId
+        ? context.users?.some((item) => item.id === event.actorUserId)
+          ? nameForUser(event.actorUserId)
+          : "Personal de accesos"
+        : "Sistema",
+      actorRole: event.actorRoleCode
+        ? mapBackendRoleToFrontend([event.actorRoleCode])
+        : ("SOLICITANTE" as Role),
       comment: event.comment ?? undefined,
       timestamp: event.occurredAt,
     })),

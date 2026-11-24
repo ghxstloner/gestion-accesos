@@ -41,7 +41,10 @@ import {
   useReuseCredentialPhotoMutation,
 } from '@/hooks/api-workflow-hooks';
 import { API_BASE_URL } from '@/lib/api-config';
-import { formatDate, formatDateTime } from '@/lib/constants';
+import { useUsersQuery } from '@/hooks/api-hooks';
+import { useAuthenticatedObjectUrl } from '@/lib/use-authenticated-object-url';
+import { CREDENTIAL_EVENT_LABELS, CREDENTIAL_STATUS_LABELS, CREDENTIAL_TYPE_LABELS, formatDate, formatDateTime } from '@/lib/constants';
+import { useActiveAccessAreas } from '@/lib/catalog-hooks';
 import { MarkReadyButton } from '@/components/shared/MarkReadyButton';
 import { CameraCapture } from '@/components/dashboard/CameraCapture';
 import { PrintPreview } from '@/components/dashboard/PrintPreview';
@@ -78,7 +81,7 @@ export default function CredentialWorkspacePage() {
       </Button>
       <PageHeader
         title={`Credencial ${credential.credentialNumber}`}
-        description={`Estado: ${credential.status}`}
+        description={`Estado: ${CREDENTIAL_STATUS_LABELS[credential.status] ?? credential.status}`}
       />
 
       <Tabs defaultValue="overview">
@@ -161,14 +164,20 @@ function OverviewPanel({
     authorizedZones?: string[] | null;
   };
 }) {
+  // authorizedZones holds ACCESS_AREA catalog ids; show the area code + name.
+  const accessAreas = useActiveAccessAreas();
+  const zoneLabel = (id: string) => {
+    const area = accessAreas.find((item) => item.id === id);
+    return area ? `${area.code} — ${area.label}` : id;
+  };
   return (
     <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-4 md:grid-cols-2">
       <Field label="N° de credencial" value={credential.credentialNumber} />
       <Field label="Código de tarjeta" value={credential.cardCode} />
       <Field label="Titular" value={credential.holderName} />
-      <Field label="Tipo" value={credential.credentialType} />
+      <Field label="Tipo" value={CREDENTIAL_TYPE_LABELS[credential.credentialType] ?? credential.credentialType} />
       <Field label="Emisión" value={formatDateTime(credential.issuedAt)} />
-      <Field label="Vencimiento" value={formatDateTime(credential.expiresAt)} />
+      <Field label="Vencimiento" value={formatDate(credential.expiresAt)} />
       <Field
         label="Producción"
         value={formatDateTime(credential.producedAt)}
@@ -189,7 +198,7 @@ function OverviewPanel({
         label="Entrega"
         value={formatDateTime(credential.deliveredAt)}
       />
-      <Field label="Estado" value={credential.status} />
+      <Field label="Estado" value={CREDENTIAL_STATUS_LABELS[credential.status] ?? credential.status} />
       <div className="md:col-span-2">
         <Field
           label="Zonas autorizadas"
@@ -197,7 +206,7 @@ function OverviewPanel({
             credential.authorizedZones && credential.authorizedZones.length ? (
               <ul className="list-disc space-y-1 pl-5 text-sm">
                 {credential.authorizedZones.map((zone) => (
-                  <li key={zone}>{zone}</li>
+                  <li key={zone}>{zoneLabel(zone)}</li>
                 ))}
               </ul>
             ) : null
@@ -237,9 +246,13 @@ function PhotoPanel({
     toast({ title: 'Fotografía reutilizada' });
   };
 
-  const currentPhoto = credential.photoFileId
-    ? `${API_BASE_URL}/credentials/${credential.id}/photo-file`
-    : null;
+  // The photo endpoint requires the Bearer token; load it as an object URL.
+  // The file id in the query busts the cache when a new photo is attached.
+  const currentPhoto = useAuthenticatedObjectUrl(
+    credential.photoFileId
+      ? `${API_BASE_URL}/credentials/${credential.id}/photo-file?v=${credential.photoFileId}`
+      : null,
+  );
 
   return (
     <div className="grid gap-6 rounded-xl border border-border bg-surface p-4 md:grid-cols-2">
@@ -315,6 +328,14 @@ function EventsPanel({
     occurredAt: string;
   }[];
 }) {
+  const { data: users = [] } = useUsersQuery();
+  const status = (code: string | null) =>
+    code ? (CREDENTIAL_STATUS_LABELS[code] ?? code) : '—';
+  const actor = (id: string | null) => {
+    if (!id) return 'Sistema';
+    const user = users.find((item) => item.id === id);
+    return user ? `${user.firstName} ${user.lastName}` : 'Personal de accesos';
+  };
   if (!events.length) {
     return (
       <p className="text-sm text-text-muted">
@@ -330,14 +351,14 @@ function EventsPanel({
           className="rounded-lg border border-border bg-surface p-3 text-sm"
         >
           <div className="flex justify-between">
-            <span className="font-medium">{event.eventType}</span>
+            <span className="font-medium">{CREDENTIAL_EVENT_LABELS[event.eventType] ?? event.eventType}</span>
             <span className="text-xs text-text-muted">
               {formatDateTime(event.occurredAt)}
             </span>
           </div>
           <p className="text-xs text-text-muted">
-            {event.fromStatus ?? '—'} → {event.toStatus ?? '—'} · por{' '}
-            {event.actorUserId ?? '—'}
+            {status(event.fromStatus)} → {status(event.toStatus)} · por{' '}
+            {actor(event.actorUserId)}
           </p>
           {event.comment && (
             <p className="mt-1 text-xs">{event.comment}</p>

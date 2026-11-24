@@ -44,6 +44,8 @@ export interface UserResponse {
   email: string;
   firstName: string;
   lastName: string;
+  documentType?: string | null;
+  documentNumber?: string | null;
   roles: string[];
   permissions: string[];
   additionalPermissions: string[];
@@ -450,6 +452,8 @@ function toUser(row: UserResponse): User {
     email: row.email,
     firstName: row.firstName,
     lastName: row.lastName,
+    documentType: row.documentType ?? undefined,
+    documentNumber: row.documentNumber ?? undefined,
     role: mapBackendRoleToFrontend(row.roles),
     permissions: row.permissions,
     additionalPermissions: row.additionalPermissions ?? [],

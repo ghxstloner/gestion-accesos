@@ -22,7 +22,13 @@ export class DashboardService {
     actor: AuthenticatedUser,
     options: { nearExpiryDays?: number } = {},
   ): Promise<DashboardSummary> {
-    const isAdmin = actor.roles.includes('SYSTEM_ADMIN');
+    // Airport staff (document receiver, access-documents manager, card
+    // issuer) hold `requests.read.all`: their inbox spans every company, so
+    // their operational counters must too (they were scoped to the airport's
+    // own company and always showed 0 pending).
+    const isAdmin =
+      actor.roles.includes('SYSTEM_ADMIN') ||
+      actor.permissions.includes('requests.read.all');
     const isCompanyAdmin = !isAdmin && actor.companyId !== null;
     const nearExpiryDays = options.nearExpiryDays ?? DASHBOARD_NEAR_EXPIRY_DAYS;
 

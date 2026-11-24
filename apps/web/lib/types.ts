@@ -66,6 +66,8 @@ export interface User {
   id: ID;
   firstName: string;
   lastName: string;
+  documentType?: string;
+  documentNumber?: string;
   email: string;
   companyId: ID;
   role: Role;

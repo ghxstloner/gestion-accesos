@@ -37,6 +37,9 @@ import { useActiveRequestTypes } from "@/lib/catalog-hooks";
 
 /** Module-scoped constant — statuses that appear in the review inbox. */
 const REVIEWABLE_STATUSES = [
+  // Submitted (and resubmitted) requests must reach the document receiver,
+  // who starts the review from the detail screen ("Iniciar revisión").
+  "ENVIADA",
   "EN_REVISION_DOCUMENTAL",
   "PENDIENTE_APROBACION",
   "DOCUMENTOS_APROBADOS",

@@ -459,6 +459,17 @@ export class Request {
     this.touch();
   }
 
+  /**
+   * Marks an edit of a DRAFT / RETURNED_FOR_CORRECTION request as a new
+   * version. The repository persists with an optimistic lock that expects
+   * `version` to be exactly one ahead of the stored row, so every save that
+   * is not a state transition must call this once.
+   */
+  markEdited(): void {
+    this._version += 1;
+    this.touch();
+  }
+
   /* ── child collections ── */
 
   /**

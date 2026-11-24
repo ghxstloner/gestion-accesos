@@ -21,12 +21,31 @@ const ACTION_LABELS: Record<string, string> = {
   "credential.deliver": "entregó una credencial",
   "credential.transition": "cambió el estado de una credencial",
   "credential.photo": "registró la fotografía de una credencial",
+  "credential.photo.attach": "adjuntó la fotografía de una credencial",
+  "credential.photo.reuse": "reutilizó la fotografía de una credencial",
+  "credential.start_production": "inició la confección de una credencial",
+  "credential.mark_ready": "marcó una credencial lista para entrega",
+  "credential.pickup_scheduled": "asignó la fecha de retiro de una credencial",
+  "credential.suspend": "suspendió una credencial",
+  "credential.reactivate": "reactivó una credencial",
+  "credential.revoke": "revocó una credencial",
+  "credential.cancel": "canceló una credencial",
+  "credential.replace": "repuso una credencial",
+  "credential.update": "actualizó una credencial",
+  "credential.expired": "registró el vencimiento de una credencial",
+  "credential.near_expiry": "alertó una credencial próxima a vencer",
+  "user.password_changed": "cambió su contraseña",
+  "user.password_recovery_requested": "solicitó recuperar su contraseña",
+  "user.password_recovery_code_generated": "generó un código de recuperación",
+  "user.password_reset_success": "restableció su contraseña",
+  "settings.manage": "actualizó la configuración",
+  "workflow.sla_overdue": "registró una tarea con SLA vencido",
 };
 
 export function auditActionLabel(action: string): string {
   const known = ACTION_LABELS[action];
   if (known) return known;
-  const [, verb = action] = action.split(".");
+  const verb = action.split(".").slice(1).join(" ") || action;
   return verb.replace(/_/g, " ").toLowerCase();
 }
 

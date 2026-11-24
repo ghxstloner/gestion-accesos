@@ -24,7 +24,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { REQUEST_TYPE_META, ZONE_COLOR_META, formatBytes, genId } from '@/lib/constants';
+import { REQUEST_TYPE_META, ZONE_COLOR_META, formatBytes, formatDate, genId } from '@/lib/constants';
 import { validateStep, type WizardApplicantCategory, type WizardSnapshot } from '@/lib/wizard-schemas';
 import type { AccessRequest, AccessZoneSelection, DocumentItem, RequestType, Vehicle, Tool } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -37,6 +37,7 @@ import {
 } from '@/hooks/api-hooks';
 import {
   useCreateRequestMutation,
+  useDocumentsByRequestQuery,
   useRequestQuery,
   useRequestTransitionMutation,
   useRequiredDocumentsQuery,
@@ -50,7 +51,7 @@ import {
   useActiveRequestTypes,
   useZonesWithAreas,
 } from '@/lib/catalog-hooks';
-import { toAccessRequest, toFrontendRequestType } from '@/lib/request-mapping';
+import { toAccessRequest, toBackendRequestTypeCode, toFrontendRequestType } from '@/lib/request-mapping';
 
 const STEPS: Step[] = [
   { id: 1, label: 'Tipo de solicitud' },
@@ -116,8 +117,16 @@ export default function NewRequestPage() {
   const documentTypeCatalog = useActiveDocumentTypes();
   const securityZones = useZonesWithAreas();
   const { data: identificationTypes = [] } = useCatalogsQuery('IDENTIFICATION_TYPE');
+  // Documents already uploaded to a draft / returned request, so the wizard
+  // shows them (and counts them as attached) when the request is edited.
+  const { data: existingDocuments, isSuccess: existingDocumentsLoaded } = useDocumentsByRequestQuery(editId);
   const existingDraft = existingDraftRow
-    ? toAccessRequest(existingDraftRow, { accessPoints: accessPointCatalog, accessAreas: accessAreaCatalog })
+    ? toAccessRequest(existingDraftRow, {
+        accessPoints: accessPointCatalog,
+        accessAreas: accessAreaCatalog,
+        documentTypes: documentTypeCatalog,
+        documents: existingDocuments,
+      })
     : null;
   const createRequest = useCreateRequestMutation();
   const updateRequest = useUpdateRequestMutation(draftId ?? editId ?? '');
@@ -127,7 +136,7 @@ export default function NewRequestPage() {
     ? requestTypeCatalog
     : Object.entries(REQUEST_TYPE_META).map(([code, meta]) => ({
         id: code,
-        code,
+        code: toBackendRequestTypeCode(code as RequestType),
         label: meta.label,
         description: '',
         active: true,
@@ -264,6 +273,9 @@ export default function NewRequestPage() {
   useEffect(() => {
     if (hydrated.current) return;
     if (!editId || !existingDraft) return;
+    // Wait for the uploaded documents and their type labels before hydrating
+    // once; otherwise the wizard would start with an empty document list.
+    if (!existingDocumentsLoaded || documentTypeCatalog.length === 0) return;
     if (
       existingDraft.status !== 'BORRADOR' &&
       existingDraft.status !== 'DEVUELTA_PARA_CORRECCION'
@@ -300,7 +312,7 @@ export default function NewRequestPage() {
     setDocuments(existingDraft.documents);
     setDraftId(existingDraft.id);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [editId, existingDraft, existingDraftRow, requestTypeCatalog, router]);
+  }, [editId, existingDraft, existingDraftRow, existingDocumentsLoaded, documentTypeCatalog.length, requestTypeCatalog, router]);
 
   /**
    * Validates the current snapshot against the matching per-step Zod schema,
@@ -418,8 +430,12 @@ export default function NewRequestPage() {
   const saveDraft = async () => {
     const currentId = draftId ?? editId;
     const payload = buildPayload();
+    // The request type is fixed at creation: PATCH /requests/:id rejects
+    // `requestTypeId` (whitelist validation), so it is only sent on create.
+    const { requestTypeId: _requestTypeId, ...updatePayload } = payload;
+    void _requestTypeId;
     const saved = currentId
-      ? await updateRequest.mutateAsync(payload)
+      ? await updateRequest.mutateAsync(updatePayload)
       : await createRequest.mutateAsync(payload);
     setDraftId(saved.id);
     for (const [documentTypeId, file] of Object.entries(pendingFiles)) {
@@ -1048,7 +1064,7 @@ export default function NewRequestPage() {
                     return u ? `${u.firstName} ${u.lastName}` : '—';
                   })()}</span>
                   <span><span className="text-text-muted">Motivo:</span> {general.reason}</span>
-                  <span><span className="text-text-muted">Vigencia:</span> {general.startDate} — {general.endDate}</span>
+                  <span><span className="text-text-muted">Vigencia:</span> {formatDate(general.startDate)} — {formatDate(general.endDate)}</span>
                   <span><span className="text-text-muted">Horario:</span> {general.startTime} — {general.endTime}</span>
                 </div>
               </ReviewBlock>
