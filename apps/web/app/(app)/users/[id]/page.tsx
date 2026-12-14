@@ -7,16 +7,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  ArrowLeft,
-  Save,
-  Mail,
-  Building2,
-  ShieldCheck,
-  Power,
-  Pencil,
-  Calendar,
-  Camera,
-} from "lucide-react";
+  RiArrowLeftLine as ArrowLeft,
+  RiSaveLine as Save,
+  RiMailLine as Mail,
+  RiBuilding2Line as Building2,
+  RiShieldCheckLine as ShieldCheck,
+  RiShutDownLine as Power,
+  RiPencilLine as Pencil,
+  RiCalendarLine as Calendar,
+  RiCameraLine as Camera,
+  RiLockLine as Lock,
+  RiUserLine as UserIcon,
+} from "@remixicon/react";
 import { useSgaStore, useCurrentUserData } from "@/lib/store";
 import {
   useCompaniesQuery,
@@ -30,9 +32,11 @@ import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
 import { EntityStatusBadge } from "@/components/shared/StatusBadge";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { UserAvatar } from "@/components/shared/UserAvatar";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { EmptyState } from "@/components/shared/EmptyState";
 import {
   Select,
   SelectContent,
@@ -125,26 +129,34 @@ export default function UserDetailPage() {
     (!userData || user?.companyId !== userData.companyId);
   if (isCompanyAdminScoped) {
     return (
-      <div className="space-y-6">
-        <Button variant="outline" onClick={() => router.push("/users")}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+      <div className="flex flex-col items-start gap-6">
+        <Button
+          variant="secondary"
+          leadingIcon={ArrowLeft}
+          onClick={() => router.push("/users")}
+        >
           Volver
         </Button>
-        <p className="text-sm text-text-muted">
-          No tiene permiso para ver este usuario.
-        </p>
+        <EmptyState
+          icon={Lock}
+          title="No tiene permiso para ver este usuario."
+          className="w-full"
+        />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="space-y-6">
-        <Button variant="outline" onClick={() => router.push("/users")}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+      <div className="flex flex-col items-start gap-6">
+        <Button
+          variant="secondary"
+          leadingIcon={ArrowLeft}
+          onClick={() => router.push("/users")}
+        >
           Volver
         </Button>
-        <p className="text-sm text-text-muted">Usuario no encontrado.</p>
+        <EmptyState icon={UserIcon} title="Usuario no encontrado." className="w-full" />
       </div>
     );
   }
@@ -172,24 +184,25 @@ export default function UserDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={`${user.firstName} ${user.lastName}`}
         description={user.email}
         actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => router.push("/users")}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
+          <>
+            <Button
+              variant="secondary"
+              leadingIcon={ArrowLeft}
+              onClick={() => router.push("/users")}
+            >
               Volver
             </Button>
             {editing ? (
-              <Button onClick={handleSubmit(onSave)}>
-                <Save className="mr-2 h-4 w-4" />
+              <Button leadingIcon={Save} onClick={handleSubmit(onSave)}>
                 Guardar
               </Button>
             ) : (
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil className="mr-2 h-4 w-4" />
+              <Button variant="secondary" leadingIcon={Pencil} onClick={() => setEditing(true)}>
                 Editar
               </Button>
             )}
@@ -198,13 +211,15 @@ export default function UserDetailPage() {
               userName={`${user.firstName} ${user.lastName}`}
               defaultOpen={searchParams.get("resetPassword") === "1"}
               trigger={
-                <Button variant="outline">Restablecer contraseña</Button>
+                <Button variant="secondary">Restablecer contraseña</Button>
               }
             />
             <ConfirmDialog
               trigger={
-                <Button variant="outline">
-                  <Power className="mr-2 h-4 w-4" />
+                <Button
+                  variant={user.status === "ACTIVE" ? "danger" : "secondary"}
+                  leadingIcon={Power}
+                >
                   {user.status === "ACTIVE" ? "Bloquear" : "Activar"}
                 </Button>
               }
@@ -223,13 +238,13 @@ export default function UserDetailPage() {
                 toast({ title: "Estado actualizado" });
               }}
             />
-          </div>
+          </>
         }
       />
 
-      <div className="flex items-center gap-3">
-        <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-brand-100 text-lg font-semibold text-brand-700 ring-4 ring-white shadow-sm">
-          {user.photoUrl ? (
+      <div className="flex flex-wrap items-center gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs">
+        {user.photoUrl ? (
+          <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl border border-border-button-default shadow-xs">
             <Image
               src={resolveApiAsset(user.photoUrl)}
               alt={`Foto de ${user.firstName}`}
@@ -238,21 +253,18 @@ export default function UserDetailPage() {
               className="object-cover"
               unoptimized
             />
-          ) : (
-            <>
-              {user.firstName[0]}
-              {user.lastName[0]}
-            </>
-          )}
-        </div>
-        <div>
+          </div>
+        ) : (
+          <UserAvatar size="xl" name={`${user.firstName} ${user.lastName}`} seed={user.id} />
+        )}
+        <div className="flex min-w-0 flex-col gap-1.5">
           <EntityStatusBadge status={user.status} />
-          <p className="mt-1 text-xs text-text-muted">
+          <p className="text-body-2-regular text-text-tertiary">
             Creado el {formatDate(user.createdAt)}
           </p>
         </div>
-        <label className="ml-auto inline-flex cursor-pointer items-center rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-600 hover:bg-brand-100">
-          <Camera className="mr-2 h-4 w-4" />
+        <label className="ms-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-border-button-default bg-background-primary-default px-3 text-body-medium text-text-primary shadow-xs transition-colors hover:border-border-button-hover hover:bg-background-primary-hover focus-within:ring-2 focus-within:ring-border-focus-ring">
+          <Camera className="size-4.5 text-foreground-icon-secondary" aria-hidden />
           {uploadPhoto.isPending ? "Subiendo…" : "Cambiar foto"}
           <input
             type="file"
@@ -353,16 +365,15 @@ export default function UserDetailPage() {
                   onChange={setAdditionalPermissions}
                 />
               </div>
-              <div className="sm:col-span-2 flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4 sm:col-span-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => setEditing(false)}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit">
-                  <Save className="mr-2 h-4 w-4" />
+                <Button type="submit" leadingIcon={Save}>
                   Guardar
                 </Button>
               </div>
@@ -390,14 +401,14 @@ export default function UserDetailPage() {
         </DetailSection>
 
         <DetailSection title="Resumen">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-text-muted">Estado</span>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default px-4 py-3">
+              <span className="text-body-2-regular text-text-secondary">Estado</span>
               <EntityStatusBadge status={user.status} />
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-text-muted">Creado</span>
-              <span className="text-sm font-medium text-text-primary">
+            <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default px-4 py-3">
+              <span className="text-body-2-regular text-text-secondary">Creado</span>
+              <span className="text-body-medium text-text-primary tabular-nums">
                 {formatDate(user.createdAt)}
               </span>
             </div>
@@ -413,17 +424,17 @@ function InfoItem({
   label,
   value,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   label: string;
   value: string;
 }) {
   return (
     <div>
-      <dt className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
-        <Icon className="h-3.5 w-3.5" />
+      <dt className="flex items-center gap-1.5 text-body-2-medium text-text-tertiary">
+        <Icon className="size-3.5 text-foreground-icon-tertiary" aria-hidden />
         {label}
       </dt>
-      <dd className="mt-1 text-sm text-text-primary">{value}</dd>
+      <dd className="mt-1 text-body-regular text-text-primary">{value}</dd>
     </div>
   );
 }
@@ -442,13 +453,13 @@ function FormField({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <Label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-text-primary">
+    <Field data-invalid={Boolean(error)} className={className}>
+      <FieldLabel>
         {label}
-        {required && <span className="text-danger">*</span>}
-      </Label>
+        {required && <span className="text-text-error-primary">*</span>}
+      </FieldLabel>
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
   );
 }

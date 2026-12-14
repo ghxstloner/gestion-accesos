@@ -3,22 +3,44 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft, ArrowRight, Save, Send, Check, Plus, Trash2,
-  IdCard, User, Car, Wrench, MapPin, FileText, UploadCloud, ShieldCheck, ExternalLink,
-} from 'lucide-react';
+  RiArrowLeftLine,
+  RiArrowRightLine,
+  RiSaveLine,
+  RiSendPlaneLine,
+  RiAddLine,
+  RiDeleteBin6Line,
+  RiPencilLine,
+  RiIdCardLine,
+  RiUserLine,
+  RiCarLine,
+  RiToolsLine,
+  RiMapPinLine,
+  RiFileTextLine,
+  RiUploadCloud2Line,
+  RiShieldCheckLine,
+  RiExternalLinkLine,
+} from '@remixicon/react';
 import { useSgaStore, useCurrentUserData } from '@/lib/store';
 import { PageHeader, FormSection } from '@/components/shared/PageHeader';
 import { DatePicker, TimePicker } from '@/components/shared/DatePicker';
 import { Stepper, type Step } from '@/components/shared/Stepper';
-import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { Button } from '@/components/base/buttons/button';
+import { IconButton } from '@/components/base/buttons/icon-button';
+import { UserAvatar } from "@/components/shared/UserAvatar";
+import { Chip } from '@/components/base/badges/chip';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
+import { CheckboxGlyph } from '@/components/base/checkbox/checkbox-glyph';
+import { RadioDot } from '@/components/base/radio/radio';
+import { Notification } from '@/components/base/notification/notification';
+import { Field as UiField, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -27,7 +49,7 @@ import {
 import { REQUEST_TYPE_META, ZONE_COLOR_META, formatBytes, formatDate, genId } from '@/lib/constants';
 import { validateStep, type WizardApplicantCategory, type WizardSnapshot } from '@/lib/wizard-schemas';
 import type { AccessRequest, AccessZoneSelection, DocumentItem, RequestType, Vehicle, Tool } from '@/lib/types';
-import { cn } from '@/lib/utils';
+import { cx } from '@/utils/cx';
 import { toast } from '@/hooks/use-toast';
 import {
   useAuthorizedSignersQuery,
@@ -64,11 +86,11 @@ const STEPS: Step[] = [
   { id: 8, label: 'Revisión y envío' },
 ];
 
-const REQUEST_TYPE_ICONS: Record<RequestType, React.ComponentType<{ className?: string }>> = {
-  CARNE_PERMANENTE: IdCard,
-  PERMISO_PERSONA: User,
-  PERMISO_VEHICULO: Car,
-  PERMISO_HERRAMIENTA: Wrench,
+const REQUEST_TYPE_ICONS: Record<RequestType, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
+  CARNE_PERMANENTE: RiIdCardLine,
+  PERMISO_PERSONA: RiUserLine,
+  PERMISO_VEHICULO: RiCarLine,
+  PERMISO_HERRAMIENTA: RiToolsLine,
 };
 
 /**
@@ -477,23 +499,29 @@ export default function NewRequestPage() {
     }
   };
 
+  const openBeneficiaryEditor = () => {
+    setEditingBeneficiaryId(null);
+    setBeneficiaryDialogOpen(true);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={editId ? `Editar solicitud ${existingDraft?.number ?? ''}`.trim() : 'Nueva solicitud'}
         description={existingDraft?.status === 'DEVUELTA_PARA_CORRECCION' ? 'Corrija las observaciones y reenvíe la solicitud' : 'Creación de solicitud de carné o permiso de acceso'}
         actions={
-          <Button variant="outline" onClick={() => setConfirmExit(true)}>
-            <ArrowLeft className="mr-2 h-4 w-4" />Salir
+          <Button variant="secondary" leadingIcon={RiArrowLeftLine} onClick={() => setConfirmExit(true)}>
+            Salir
           </Button>
         }
       />
 
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface p-4">
+      <section className="min-w-0 overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default p-4 shadow-xs sm:p-5">
         <Stepper steps={STEPS} current={step} onStepClick={(id) => id <= step && setStep(id)} />
-      </div>
+      </section>
 
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
+        <div className="min-w-0 p-5 sm:p-6">
         {/* Step 1: Type */}
         {step === 1 && (
           <FormSection title="Tipo de solicitud" description="Seleccione el tipo de solicitud que desea crear">
@@ -502,56 +530,65 @@ export default function NewRequestPage() {
                 const selected = type === rt.value;
                 const Icon = rt.icon;
                 return (
-                  <button type="button" key={rt.value}
-                     onClick={() => setType(rt.value)}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg border p-4 text-left transition-colors',
-                      selected ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-200' : 'border-border hover:border-brand-300 hover:bg-surface-muted'
-                    )}
+                  <button
+                    type="button"
+                    key={rt.value}
+                    aria-pressed={selected}
+                    onClick={() => setType(rt.value)}
+                    className={cx(choiceCard, 'p-4', selected && choiceCardSelected)}
                   >
-                    <div className={cn('flex h-10 w-10 items-center justify-center rounded-lg', selected ? 'bg-brand-600 text-white' : 'bg-surface-muted text-text-muted')}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="flex-1">
-                      <p className={cn('text-sm font-medium', selected ? 'text-brand-700' : 'text-text-primary')}>{rt.label}</p>
-                      <p className="text-xs text-text-muted">{rt.desc}</p>
-                    </div>
-                    {selected && <Check className="h-5 w-5 text-brand-600" />}
+                    <span
+                      className={cx(
+                        'flex size-10 shrink-0 items-center justify-center rounded-xl',
+                        selected
+                          ? 'bg-accent-600 text-text-white'
+                          : 'bg-background-secondary-default text-foreground-icon-secondary',
+                      )}
+                    >
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-body-medium text-text-primary">{rt.label}</span>
+                      {rt.desc && <span className="text-body-2-regular text-text-tertiary">{rt.desc}</span>}
+                    </span>
+                    <RadioDot size="md" selected={selected} />
                   </button>
                 );
               })}
             </div>
 
             {isCarne && (
-              <div className="mt-6 space-y-4">
-                <div className="rounded-lg border border-warning/40 bg-warning-soft/40 p-4 text-sm text-text-secondary">
-                  <div className="flex items-start gap-3">
-                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-                    <div className="space-y-1">
-                      <p className="font-medium text-text-primary">
-                        Requisito previo: pruebas SMS y AVSEC
-                      </p>
-                      <p>
+              <div className="flex flex-col gap-5 pt-2">
+                <Notification
+                  status="information"
+                  dismissible={false}
+                  icon={RiShieldCheckLine}
+                  title="Requisito previo: pruebas SMS y AVSEC"
+                  description={
+                    <span className="flex flex-col items-start gap-2">
+                      <span>
                         Solo quienes hayan aprobado las pruebas de SMS (Sistema de Gestión de la Seguridad Operacional) y
                         AVSEC (Seguridad de la Aviación Civil) pueden iniciar la solicitud o renovación. Deberá adjuntar
                         ambos certificados en el paso de documentos.
-                      </p>
+                      </span>
                       <a
                         href={SMS_AVSEC_EXAMS_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline"
+                        className="inline-flex items-center gap-1 rounded-md text-body-medium text-accent-600 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       >
-                        Realizar exámenes AVSEC y SMS <ExternalLink className="h-3.5 w-3.5" />
+                        Realizar exámenes AVSEC y SMS
+                        <RiExternalLinkLine className="size-3.5" aria-hidden />
                       </a>
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  }
+                  className="w-full max-w-none"
+                />
 
-                <div>
-                  <Label className="mb-2 block">
-                    Categoría del solicitante <span className="text-danger">*</span>
-                  </Label>
+                <div className="flex flex-col gap-2">
+                  <p className="text-body-medium text-text-primary">
+                    Categoría del solicitante <span className="text-text-error-primary">*</span>
+                  </p>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {APPLICANT_CATEGORY_OPTIONS.map((option) => {
                       const selected = applicantCategory === option.value;
@@ -559,37 +596,36 @@ export default function NewRequestPage() {
                         <button
                           type="button"
                           key={option.value}
+                          aria-pressed={selected}
                           onClick={() => setApplicantCategory(option.value)}
-                          className={cn(
-                            'rounded-lg border p-3 text-left transition-colors',
-                            selected ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-200' : 'border-border hover:border-brand-300 hover:bg-surface-muted'
-                          )}
+                          className={cx(choiceCard, 'items-start p-3.5', selected && choiceCardSelected)}
                         >
-                          <p className={cn('text-sm font-medium', selected ? 'text-brand-700' : 'text-text-primary')}>{option.label}</p>
-                          <p className="text-xs text-text-muted">{option.desc}</p>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-body-medium text-text-primary">{option.label}</span>
+                            <span className="text-body-2-regular text-text-tertiary">{option.desc}</span>
+                          </span>
+                          <RadioDot size="md" selected={selected} className="mt-0.5" />
                         </button>
                       );
                     })}
                   </div>
                   {validation.errors.applicantCategory && (
-                    <p className="mt-2 text-xs text-danger">{validation.errors.applicantCategory}</p>
+                    <InlineError>{validation.errors.applicantCategory}</InlineError>
                   )}
                 </div>
 
-                <label className="flex cursor-pointer items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={prerequisitesConfirmed}
-                    onChange={(e) => setPrerequisitesConfirmed(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-border-strong accent-brand-600"
-                  />
-                  <span className="text-sm text-text-secondary">
+                <div className="flex flex-col gap-2">
+                  <Checkbox
+                    isSelected={prerequisitesConfirmed}
+                    onChange={setPrerequisitesConfirmed}
+                    className="items-start"
+                  >
                     Confirmo que el solicitante aprobó las pruebas de SMS y AVSEC y cuenta con los certificados.
-                  </span>
-                </label>
-                {validation.errors.prerequisitesConfirmed && (
-                  <p className="text-xs text-danger">{validation.errors.prerequisitesConfirmed}</p>
-                )}
+                  </Checkbox>
+                  {validation.errors.prerequisitesConfirmed && (
+                    <InlineError>{validation.errors.prerequisitesConfirmed}</InlineError>
+                  )}
+                </div>
               </div>
             )}
           </FormSection>
@@ -646,38 +682,34 @@ export default function NewRequestPage() {
         {/* Step 3: Beneficiaries */}
         {step === 3 && (
           <FormSection title="Beneficiarios" description="Registre las personas que serán beneficiarias del acceso. Un beneficiario puede tener una cuenta SGA o registrarse manualmente.">
-            <div className="mb-4 flex items-center justify-end">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setEditingBeneficiaryId(null);
-                  setBeneficiaryDialogOpen(true);
-                }}
-              >
-                <Plus className="mr-2 h-4 w-4" />Agregar beneficiario
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {validation.errors.selectedPersonIds ? (
+                <InlineError>{validation.errors.selectedPersonIds}</InlineError>
+              ) : (
+                <span className="text-body-2-medium text-text-tertiary tabular-nums">
+                  {beneficiaries.length} {beneficiaries.length === 1 ? 'beneficiario' : 'beneficiarios'}
+                </span>
+              )}
+              {beneficiaries.length > 0 && (
+                <Button variant="secondary" leadingIcon={RiAddLine} onClick={openBeneficiaryEditor}>
+                  Agregar beneficiario
+                </Button>
+              )}
             </div>
 
-            {validation.errors.selectedPersonIds && (
-              <p className="mb-3 text-sm text-danger">{validation.errors.selectedPersonIds}</p>
-            )}
-
             {beneficiaries.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-8 text-center">
-                <p className="text-sm text-text-muted">No hay beneficiarios registrados.</p>
-                <Button
-                  className="mt-3"
-                  variant="outline"
-                  onClick={() => {
-                    setEditingBeneficiaryId(null);
-                    setBeneficiaryDialogOpen(true);
-                  }}
-                >
-                  <Plus className="mr-2 h-4 w-4" />Agregar beneficiario
-                </Button>
-              </div>
+              <EmptyState
+                icon={RiUserLine}
+                title="No hay beneficiarios registrados"
+                description="Agregue a las personas que recibirán el acceso."
+                action={
+                  <Button variant="secondary" leadingIcon={RiAddLine} onClick={openBeneficiaryEditor}>
+                    Agregar beneficiario
+                  </Button>
+                }
+              />
             ) : (
-              <div className="space-y-1.5">
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {beneficiaries.map((b) => {
                   const initials = b.fullName
                     ? b.fullName
@@ -693,79 +725,67 @@ export default function NewRequestPage() {
                     b.identification,
                     b.position,
                   ].filter(Boolean);
+                  const isPrimary = b.role === 'PRIMARY';
                   return (
-                    <div
+                    <li
                       key={b.clientId}
-                      className={cn(
-                        'flex items-center gap-3 rounded-lg border p-3 transition-colors',
-                        b.role === 'PRIMARY'
-                          ? 'border-brand-400 bg-brand-50'
-                          : 'border-border',
+                      className={cx(
+                        'flex flex-wrap items-center gap-3 rounded-2xl bg-background-secondary-default px-4 py-3 transition-shadow',
+                        isPrimary && 'ring-2 ring-inset ring-accent-500/40',
                       )}
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
-                        {initials}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">
-                          {b.fullName || '—'}
+                      <UserAvatar size="md" name={b.fullName || "?"} initials={initials} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="truncate text-body-medium text-text-primary">{b.fullName || '—'}</span>
                           {b.participantUserId && (
-                            <span className="ml-2 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-text-muted">
-                              Cuenta vinculada
-                            </span>
+                            <Chip variant="caption" color="neutral">Cuenta vinculada</Chip>
                           )}
-                        </p>
-                        <p className="truncate text-xs text-text-muted">
+                        </span>
+                        <span className="truncate text-body-2-regular text-text-tertiary">
                           {subtitleParts.join(' · ') || '—'}
-                        </p>
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="small"
+                          variant={isPrimary ? 'primary' : 'secondary'}
+                          aria-pressed={isPrimary}
                           onClick={() => setPrimary(b.clientId)}
-                          className={cn(
-                            'rounded-full border px-2 py-0.5 text-xs font-medium',
-                            b.role === 'PRIMARY'
-                              ? 'border-brand-500 bg-brand-600 text-white'
-                              : 'border-border text-text-muted hover:bg-surface-muted',
-                          )}
                         >
-                          {b.role === 'PRIMARY' ? 'Principal' : 'Marcar principal'}
-                        </button>
-                        <button
-                          type="button"
+                          {isPrimary ? 'Principal' : 'Marcar principal'}
+                        </Button>
+                        <IconButton
+                          icon={RiPencilLine}
+                          size="small"
+                          aria-label="Editar beneficiario"
                           onClick={() => {
                             setEditingBeneficiaryId(b.clientId);
                             setBeneficiaryDialogOpen(true);
                           }}
-                          className="rounded bg-surface-muted p-1 text-text-muted hover:text-text-primary"
-                          aria-label="Editar beneficiario"
-                        >
-                          <FileText className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeBeneficiary(b.clientId)}
-                          className="rounded p-1 text-danger hover:bg-danger-soft"
+                        />
+                        <IconButton
+                          icon={RiDeleteBin6Line}
+                          size="small"
                           aria-label="Eliminar beneficiario"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                          onClick={() => removeBeneficiary(b.clientId)}
+                          className="text-text-error-primary"
+                        />
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
 
             {/* Permanent card extras */}
             {type === 'CARNE_PERMANENTE' && beneficiaries.length > 0 && (
-              <div className="mt-6 space-y-4 border-t border-border-subtle pt-6">
-                <h4 className="text-sm font-semibold text-text-primary">Información del carné permanente</h4>
+              <div className="flex flex-col gap-4 border-t border-separator-border pt-6">
+                <h4 className="m-0 text-headline-semibold text-text-primary">Información del carné permanente</h4>
                 {beneficiaries.map((b) => (
-                  <div key={b.clientId} className="rounded-lg border border-border p-4">
-                    <p className="mb-3 text-sm font-medium text-text-primary">{b.fullName || '—'}</p>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div key={b.clientId} className="flex flex-col gap-4 rounded-2xl bg-background-secondary-default p-4">
+                    <p className="text-body-medium text-text-primary">{b.fullName || '—'}</p>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <Field label="Departamento">
                         <Input
                           value={b.department}
@@ -782,29 +802,19 @@ export default function NewRequestPage() {
                           }
                         />
                       </Field>
-                      <div className="flex flex-wrap items-end gap-4">
-                        <label className="flex items-center gap-2 text-sm text-text-secondary">
-                          <input
-                            type="checkbox"
-                            checked={b.usePreviousPhoto}
-                            onChange={(e) =>
-                              upsertBeneficiary({ ...b, usePreviousPhoto: e.target.checked })
-                            }
-                            className="h-4 w-4 rounded border-border-strong accent-brand-600"
-                          />
+                      <div className="flex flex-wrap items-end gap-4 pb-2">
+                        <Checkbox
+                          isSelected={b.usePreviousPhoto}
+                          onChange={(checked) => upsertBeneficiary({ ...b, usePreviousPhoto: checked })}
+                        >
                           Reutilizar foto
-                        </label>
-                        <label className="flex items-center gap-2 text-sm text-text-secondary">
-                          <input
-                            type="checkbox"
-                            checked={b.personalEmergency}
-                            onChange={(e) =>
-                              upsertBeneficiary({ ...b, personalEmergency: e.target.checked })
-                            }
-                            className="h-4 w-4 rounded border-border-strong accent-brand-600"
-                          />
+                        </Checkbox>
+                        <Checkbox
+                          isSelected={b.personalEmergency}
+                          onChange={(checked) => upsertBeneficiary({ ...b, personalEmergency: checked })}
+                        >
                           Personal de emergencia
-                        </label>
+                        </Checkbox>
                       </div>
                     </div>
                   </div>
@@ -821,27 +831,30 @@ export default function NewRequestPage() {
             type === 'PERMISO_HERRAMIENTA' ? 'Registre las herramientas o equipos de la solicitud' :
             'Registre vehículos o equipos si aplica'
           }>
-            {validation.errors.vehicles && (
-              <p className="mb-3 text-sm text-danger">{validation.errors.vehicles}</p>
-            )}
-            {validation.errors.tools && (
-              <p className="mb-3 text-sm text-danger">{validation.errors.tools}</p>
-            )}
+            {validation.errors.vehicles && <InlineError>{validation.errors.vehicles}</InlineError>}
+            {validation.errors.tools && <InlineError>{validation.errors.tools}</InlineError>}
             {(type === 'PERMISO_VEHICULO' || type !== 'PERMISO_HERRAMIENTA') && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-text-primary">Vehículos</h4>
-                  <Button variant="outline" size="sm" onClick={() => setVehicles([...vehicles, { id: genId('vh'), make: '', model: '', plate: '', color: '', year: new Date().getFullYear(), description: '' }])}>
-                    <Plus className="mr-1.5 h-4 w-4" />Agregar vehículo
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="m-0 text-headline-semibold text-text-primary">Vehículos</h4>
+                  <Button variant="secondary" size="small" leadingIcon={RiAddLine} onClick={() => setVehicles([...vehicles, { id: genId('vh'), make: '', model: '', plate: '', color: '', year: new Date().getFullYear(), description: '' }])}>
+                    Agregar vehículo
                   </Button>
                 </div>
                 {vehicles.map((v, i) => (
-                  <div key={v.id} className="rounded-lg border border-border p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-medium text-text-muted">Vehículo {i + 1}</span>
-                      <button type="button" onClick={() => setVehicles(vehicles.filter((x) => x.id !== v.id))} className="text-danger hover:bg-danger-soft rounded p-1">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                  <div key={v.id} className="flex flex-col gap-3 rounded-2xl bg-background-secondary-default p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-body-medium text-text-secondary">
+                        <RiCarLine className="size-4 text-foreground-icon-tertiary" aria-hidden />
+                        Vehículo {i + 1}
+                      </span>
+                      <IconButton
+                        icon={RiDeleteBin6Line}
+                        size="small"
+                        aria-label={`Eliminar vehículo ${i + 1}`}
+                        onClick={() => setVehicles(vehicles.filter((x) => x.id !== v.id))}
+                        className="text-text-error-primary"
+                      />
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       <Field label="Marca"><Input value={v.make} onChange={(e) => setVehicles(vehicles.map((x) => x.id === v.id ? { ...x, make: e.target.value } : x))} /></Field>
@@ -853,25 +866,32 @@ export default function NewRequestPage() {
                     </div>
                   </div>
                 ))}
-                {vehicles.length === 0 && <p className="text-sm text-text-muted">Sin vehículos registrados.</p>}
+                {vehicles.length === 0 && <p className="text-body-regular text-text-tertiary">Sin vehículos registrados.</p>}
               </div>
             )}
 
             {(type === 'PERMISO_HERRAMIENTA' || (type !== 'PERMISO_VEHICULO' && type !== 'PERMISO_PERSONA' && type !== 'CARNE_PERMANENTE')) && (
-              <div className="space-y-4 border-t border-border-subtle pt-6">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-text-primary">Herramientas / Equipos</h4>
-                  <Button variant="outline" size="sm" onClick={() => setTools([...tools, { id: genId('tl'), make: '', type: '', serialNumber: '', description: '', quantity: 1 }])}>
-                    <Plus className="mr-1.5 h-4 w-4" />Agregar equipo
+              <div className="flex flex-col gap-3 border-t border-separator-border pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="m-0 text-headline-semibold text-text-primary">Herramientas / Equipos</h4>
+                  <Button variant="secondary" size="small" leadingIcon={RiAddLine} onClick={() => setTools([...tools, { id: genId('tl'), make: '', type: '', serialNumber: '', description: '', quantity: 1 }])}>
+                    Agregar equipo
                   </Button>
                 </div>
                 {tools.map((t, i) => (
-                  <div key={t.id} className="rounded-lg border border-border p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-medium text-text-muted">Equipo {i + 1}</span>
-                      <button type="button" onClick={() => setTools(tools.filter((x) => x.id !== t.id))} className="text-danger hover:bg-danger-soft rounded p-1">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                  <div key={t.id} className="flex flex-col gap-3 rounded-2xl bg-background-secondary-default p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-body-medium text-text-secondary">
+                        <RiToolsLine className="size-4 text-foreground-icon-tertiary" aria-hidden />
+                        Equipo {i + 1}
+                      </span>
+                      <IconButton
+                        icon={RiDeleteBin6Line}
+                        size="small"
+                        aria-label={`Eliminar equipo ${i + 1}`}
+                        onClick={() => setTools(tools.filter((x) => x.id !== t.id))}
+                        className="text-text-error-primary"
+                      />
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       <Field label="Marca"><Input value={t.make} onChange={(e) => setTools(tools.map((x) => x.id === t.id ? { ...x, make: e.target.value } : x))} /></Field>
@@ -882,7 +902,7 @@ export default function NewRequestPage() {
                     </div>
                   </div>
                 ))}
-                {tools.length === 0 && <p className="text-sm text-text-muted">Sin equipos registrados.</p>}
+                {tools.length === 0 && <p className="text-body-regular text-text-tertiary">Sin equipos registrados.</p>}
               </div>
             )}
           </FormSection>
@@ -891,24 +911,25 @@ export default function NewRequestPage() {
         {/* Step 5: Access points */}
         {step === 5 && (
           <FormSection title="Puntos de acceso" description="Seleccione los puntos de acceso autorizados">
-            {validation.errors.accessPoints && (
-              <p className="mb-3 text-sm text-danger">{validation.errors.accessPoints}</p>
-            )}
+            {validation.errors.accessPoints && <InlineError>{validation.errors.accessPoints}</InlineError>}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {accessPointCatalog.map((accessPoint) => {
                 const ap = accessPoint.label;
                 const selected = accessPoints.includes(ap);
                 return (
-                  <button type="button" key={ap}
-                     onClick={() => setAccessPoints(selected ? accessPoints.filter((x) => x !== ap) : [...accessPoints, ap])}
-                    className={cn(
-                      'flex items-center gap-2.5 rounded-lg border p-3 text-left text-sm transition-colors',
-                      selected ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-border text-text-secondary hover:bg-surface-muted'
-                    )}
+                  <button
+                    type="button"
+                    key={ap}
+                    aria-pressed={selected}
+                    onClick={() => setAccessPoints(selected ? accessPoints.filter((x) => x !== ap) : [...accessPoints, ap])}
+                    className={cx(choiceCard, 'gap-2.5 px-3.5 py-3', selected && choiceCardSelected)}
                   >
-                    <MapPin className={cn('h-4 w-4', selected ? 'text-brand-600' : 'text-text-muted')} />
-                    <span className="flex-1">{ap}</span>
-                    {selected && <Check className="h-4 w-4 text-brand-600" />}
+                    <RiMapPinLine
+                      className={cx('size-4 shrink-0', selected ? 'text-accent-600' : 'text-foreground-icon-tertiary')}
+                      aria-hidden
+                    />
+                    <span className="min-w-0 flex-1 text-body-medium text-text-primary">{ap}</span>
+                    <CheckboxGlyph state={glyphState(selected)} />
                   </button>
                 );
               })}
@@ -919,45 +940,47 @@ export default function NewRequestPage() {
         {/* Step 6: Zones */}
         {step === 6 && (
           <FormSection title="Zonas y niveles de seguridad" description="Seleccione las zonas y áreas de acceso. Agregue una justificación por cada área.">
-            {validation.errors.zones && (
-              <p className="mb-3 text-sm text-danger">{validation.errors.zones}</p>
-            )}
-            <div className="space-y-4">
+            {validation.errors.zones && <InlineError>{validation.errors.zones}</InlineError>}
+            <div className="flex flex-col gap-3">
               {securityZones.map((zone) => {
                 const meta = ZONE_COLOR_META[zone.zoneColor];
                 return (
-                  <div key={zone.zoneColor} className="rounded-lg border border-border overflow-hidden">
-                    <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-2.5" style={{ backgroundColor: meta.soft }}>
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: meta.hex }} />
-                      <span className="text-sm font-semibold" style={{ color: meta.hex }}>Zona {meta.label}</span>
+                  <div key={zone.zoneColor} className="overflow-hidden rounded-2xl border border-border-button-default">
+                    <div className="flex items-center gap-2 border-b border-separator-border bg-background-secondary-default px-4 py-2.5">
+                      <span
+                        aria-hidden
+                        className="size-3 shrink-0 rounded-full ring-2 ring-background-primary-default"
+                        style={{ backgroundColor: meta.hex }}
+                      />
+                      <span className="text-body-medium text-text-primary">Zona {meta.label}</span>
                     </div>
-                    <div className="divide-y divide-border-subtle">
+                    <div className="divide-y divide-separator-border">
                       {zone.areas.map((area) => {
                         const selected = zones.find((z) => z.zoneColor === zone.zoneColor && z.areaCode === area.code);
                         return (
-                          <div key={area.code} className="p-3">
-                            <button type="button" onClick={() => {
+                          <div key={area.code} className="flex flex-col gap-2 px-4 py-3">
+                            <button
+                              type="button"
+                              aria-pressed={!!selected}
+                              onClick={() => {
                                 if (selected) {
                                   setZones(zones.filter((z) => !(z.zoneColor === zone.zoneColor && z.areaCode === area.code)));
                                 } else {
                                   setZones([...zones, { zoneColor: zone.zoneColor, areaCode: area.code, areaName: area.name, justification: '' }]);
                                 }
                               }}
-                              className={cn(
-                                'flex w-full items-center gap-2.5 text-left',
-                                selected ? 'text-brand-700' : 'text-text-secondary'
-                              )}
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-md text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                             >
-                              <input type="checkbox" checked={!!selected} readOnly className="h-4 w-4 rounded border-border-strong accent-brand-600" />
-                              <span className="text-sm font-medium">{area.code}</span>
-                              <span className="text-sm">{area.name}</span>
+                              <CheckboxGlyph state={glyphState(!!selected)} />
+                              <span className="text-body-medium text-text-primary tabular-nums">{area.code}</span>
+                              <span className="text-body-regular text-text-secondary">{area.name}</span>
                             </button>
                             {selected && (
                               <Input
                                 value={selected.justification}
                                 onChange={(e) => setZones(zones.map((z) => z.zoneColor === zone.zoneColor && z.areaCode === area.code ? { ...z, justification: e.target.value } : z))}
                                 placeholder="Justificación del acceso"
-                                className="mt-2 ml-6 text-xs"
+                                className="ms-6.5 w-auto"
                               />
                             )}
                           </div>
@@ -974,16 +997,12 @@ export default function NewRequestPage() {
         {/* Step 7: Documents */}
         {step === 7 && (
           <FormSection title="Documentos" description="Adjunte los documentos requeridos">
-            {validation.errors.documents && (
-              <p className="mb-3 text-sm text-danger">{validation.errors.documents}</p>
-            )}
+            {validation.errors.documents && <InlineError>{validation.errors.documents}</InlineError>}
             {missingRequiredDocuments.length > 0 && (
-              <p className="mb-3 text-sm text-danger">
-                Faltan documentos obligatorios: {missingRequiredDocuments.join(', ')}
-              </p>
+              <InlineError>Faltan documentos obligatorios: {missingRequiredDocuments.join(', ')}</InlineError>
             )}
             {applicantCategory === 'SUPPLIER' && isCarne && (
-              <p className="mb-3 text-xs text-text-muted">
+              <p className="text-body-2-regular text-text-tertiary">
                 El comprobante de pago se gestiona en caja; adjunte el recibo emitido.
               </p>
             )}
@@ -992,32 +1011,46 @@ export default function NewRequestPage() {
                 const doc = findDocumentFor(documentType);
                 const isRequired = requiredDocumentTypeIds.has(documentType.id);
                 return (
-                  <div key={documentType.id} className={cn('relative rounded-lg border-2 border-dashed p-4 text-center', doc ? 'border-success/40 bg-success-soft/30' : isRequired ? 'border-warning/60 hover:border-brand-300' : 'border-border hover:border-brand-300')}>
+                  <div
+                    key={documentType.id}
+                    className={cx(
+                      'relative flex min-h-36 flex-col rounded-2xl border p-4 text-center transition-colors',
+                      doc
+                        ? 'border-border-button-default bg-background-secondary-default'
+                        : 'border-dashed border-border-button-default bg-background-primary-default hover:border-border-button-hover hover:bg-background-secondary-hover',
+                    )}
+                  >
                     {isRequired && (
-                      <span className="absolute right-2 top-2 rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-warning">
+                      <Chip variant="caption" color="yellow" className="absolute end-2 top-2">
                         Obligatorio
-                      </span>
+                      </Chip>
                     )}
                     {doc ? (
-                      <div>
-                        <FileText className="mx-auto h-8 w-8 text-success" />
-                        <p className="mt-2 text-sm font-medium text-text-primary">{doc.name}</p>
-                        <p className="text-xs text-text-muted">{formatBytes(doc.size)} · {doc.type}</p>
-                        <div className="mt-2 flex justify-center gap-2">
-                          <Button size="sm" variant="ghost" className="text-danger" onClick={() => {
+                      <div className="flex flex-1 flex-col items-center justify-center gap-1">
+                        <span className="grid size-10 place-items-center rounded-full bg-status-lime-background text-status-lime-text">
+                          <RiFileTextLine className="size-5" aria-hidden />
+                        </span>
+                        <p className="mt-1 max-w-full truncate text-body-medium text-text-primary">{doc.name}</p>
+                        <p className="text-body-2-regular text-text-tertiary">{formatBytes(doc.size)} · {doc.type}</p>
+                        <Button
+                          size="small"
+                          variant="ghost"
+                          leadingIcon={RiDeleteBin6Line}
+                          className="mt-1 text-text-error-primary"
+                          onClick={() => {
                             setDocuments(documents.filter((d) => d.id !== doc.id));
                             setPendingFiles((files) => {
                               const next = { ...files };
                               delete next[documentType.id];
                               return next;
                             });
-                          }}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
+                          }}
+                        >
+                          Quitar
+                        </Button>
                       </div>
                     ) : (
-                      <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center">
+                      <label className="flex h-full w-full flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl has-focus-visible:ring-2 has-focus-visible:ring-border-focus-ring">
                         <input type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => {
                           const file = event.target.files?.[0];
                           if (!file) return;
@@ -1031,9 +1064,11 @@ export default function NewRequestPage() {
                             status: 'PENDIENTE',
                           }]);
                         }} />
-                        <UploadCloud className="h-8 w-8 text-text-muted" />
-                        <p className="mt-2 text-sm font-medium text-text-secondary">{documentType.label}</p>
-                        <p className="text-xs text-text-muted">Click para adjuntar</p>
+                        <span className="grid size-10 place-items-center rounded-full bg-background-secondary-default text-foreground-icon-secondary shadow-xs">
+                          <RiUploadCloud2Line className="size-5" aria-hidden />
+                        </span>
+                        <p className="mt-1 text-body-medium text-text-primary">{documentType.label}</p>
+                        <p className="text-body-2-regular text-text-tertiary">Click para adjuntar</p>
                       </label>
                     )}
                   </div>
@@ -1046,110 +1081,131 @@ export default function NewRequestPage() {
         {/* Step 8: Review & Submit */}
         {step === 8 && (
           <FormSection title="Revisión y envío" description="Revise la información antes de enviar">
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               <ReviewBlock title="Tipo de solicitud">
-                {requestTypes.find((rt) => rt.value === type)?.label}
+                <span className="text-body-medium text-text-primary">
+                  {requestTypes.find((rt) => rt.value === type)?.label}
+                </span>
                 {isCarne && applicantCategory && (
-                  <span className="text-text-muted">
+                  <span className="text-body-regular text-text-tertiary">
                     {' '}· {APPLICANT_CATEGORY_OPTIONS.find((o) => o.value === applicantCategory)?.label}
                   </span>
                 )}
               </ReviewBlock>
               <ReviewBlock title="Información general">
-                <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 [&>span]:min-w-0 [&>span]:break-words">
-                  <span><span className="text-text-muted">Empresa:</span> {companies.find((c) => c.id === general.companyId)?.tradeName}</span>
-                  <span><span className="text-text-muted">Firmante:</span> {(() => {
+                <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                  <ReviewItem label="Empresa">{companies.find((c) => c.id === general.companyId)?.tradeName}</ReviewItem>
+                  <ReviewItem label="Firmante">{(() => {
                     const s = signers.find((x) => x.id === general.signerId);
                     const u = s ? users.find((x) => x.id === s.signerUserId) : null;
                     return u ? `${u.firstName} ${u.lastName}` : '—';
-                  })()}</span>
-                  <span><span className="text-text-muted">Motivo:</span> {general.reason}</span>
-                  <span><span className="text-text-muted">Vigencia:</span> {formatDate(general.startDate)} — {formatDate(general.endDate)}</span>
-                  <span><span className="text-text-muted">Horario:</span> {general.startTime} — {general.endTime}</span>
-                </div>
+                  })()}</ReviewItem>
+                  <ReviewItem label="Motivo">{general.reason}</ReviewItem>
+                  <ReviewItem label="Vigencia">{formatDate(general.startDate)} — {formatDate(general.endDate)}</ReviewItem>
+                  <ReviewItem label="Horario">{general.startTime} — {general.endTime}</ReviewItem>
+                </dl>
               </ReviewBlock>
               <ReviewBlock title="Beneficiarios">
                 {beneficiaries.length === 0 ? (
-                  <span className="text-sm text-text-muted">Sin beneficiarios</span>
+                  <span className="text-body-regular text-text-tertiary">Sin beneficiarios</span>
                 ) : (
-                  beneficiaries.map((b) => (
-                    <div
-                      key={b.clientId}
-                      className="flex items-center justify-between text-sm"
-                    >
-                      <span>
-                        {b.fullName} <span className="text-text-muted">({b.identification})</span>
-                      </span>
-                      {b.role === 'PRIMARY' && (
-                        <span className="text-brand-600 font-medium">(Principal)</span>
-                      )}
-                    </div>
-                  ))
+                  <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                    {beneficiaries.map((b) => (
+                      <li key={b.clientId} className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 text-body-regular text-text-primary">
+                          {b.fullName} <span className="text-text-tertiary">({b.identification})</span>
+                        </span>
+                        {b.role === 'PRIMARY' && <Chip variant="caption" color="purple">Principal</Chip>}
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </ReviewBlock>
               {vehicles.length > 0 && (
                 <ReviewBlock title="Vehículos">
-                  {vehicles.map((v) => <div key={v.id} className="text-sm">{v.make} {v.model} — {v.plate}</div>)}
+                  <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                    {vehicles.map((v) => <li key={v.id} className="text-body-regular text-text-primary">{v.make} {v.model} — {v.plate}</li>)}
+                  </ul>
                 </ReviewBlock>
               )}
               {tools.length > 0 && (
                 <ReviewBlock title="Equipos">
-                  {tools.map((t) => <div key={t.id} className="text-sm">{t.make} {t.type} — {t.serialNumber} (x{t.quantity})</div>)}
+                  <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                    {tools.map((t) => <li key={t.id} className="text-body-regular text-text-primary">{t.make} {t.type} — {t.serialNumber} (x{t.quantity})</li>)}
+                  </ul>
                 </ReviewBlock>
               )}
               <ReviewBlock title="Puntos de acceso">
                 <div className="flex flex-wrap gap-1.5">
-                  {accessPoints.map((ap) => <span key={ap} className="rounded-md border border-border bg-surface-muted px-2 py-0.5 text-xs">{ap}</span>)}
+                  {accessPoints.map((ap) => (
+                    <Chip key={ap} variant="caption" color="gray" className="gap-1">
+                      <RiMapPinLine className="size-3.5" aria-hidden />
+                      {ap}
+                    </Chip>
+                  ))}
                 </div>
               </ReviewBlock>
               <ReviewBlock title="Zonas de seguridad">
                 <div className="flex flex-wrap gap-1.5">
                   {zones.map((z) => {
                     const meta = ZONE_COLOR_META[z.zoneColor];
-                    return <span key={`${z.zoneColor}-${z.areaCode}`} className="rounded-md border px-2 py-0.5 text-xs" style={{ backgroundColor: meta.soft, color: meta.hex, borderColor: meta.hex + '40' }}>{meta.label} - {z.areaCode}</span>;
+                    return (
+                      <Chip key={`${z.zoneColor}-${z.areaCode}`} variant="caption" color="gray" className="gap-1.5">
+                        <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: meta.hex }} />
+                        {meta.label} - {z.areaCode}
+                      </Chip>
+                    );
                   })}
                 </div>
               </ReviewBlock>
               <ReviewBlock title="Documentos">
-                {documents.length === 0 ? <span className="text-sm text-text-muted">Sin documentos</span> : documents.map((d) => <div key={d.id} className="text-sm">{d.name} ({d.type})</div>)}
-              </ReviewBlock>
-
-              <div className="rounded-lg border border-border bg-surface-muted p-4">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={declaration} onChange={(e) => setDeclaration(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-border-strong accent-brand-600" />
-                  <span className="text-sm text-text-secondary">
-                    Declaro que la información proporcionada es veraz y que los documentos adjuntos son auténticos. Acepto los términos y condiciones del proceso de solicitud de accesos.
-                  </span>
-                </label>
-                {validation.errors.declaration && (
-                  <p className="mt-2 text-xs text-danger">{validation.errors.declaration}</p>
+                {documents.length === 0 ? (
+                  <span className="text-body-regular text-text-tertiary">Sin documentos</span>
+                ) : (
+                  <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                    {documents.map((d) => (
+                      <li key={d.id} className="text-body-regular text-text-primary">
+                        {d.name} <span className="text-text-tertiary">({d.type})</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
+              </ReviewBlock>
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
+              <Checkbox isSelected={declaration} onChange={setDeclaration} className="items-start">
+                Declaro que la información proporcionada es veraz y que los documentos adjuntos son auténticos. Acepto los términos y condiciones del proceso de solicitud de accesos.
+              </Checkbox>
+              {validation.errors.declaration && (
+                <InlineError>{validation.errors.declaration}</InlineError>
+              )}
             </div>
           </FormSection>
         )}
-      </div>
-
-      {/* Footer actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="outline" onClick={step === 1 ? () => setConfirmExit(true) : handlePrev} disabled={step === 1 && false}>
-          <ArrowLeft className="mr-2 h-4 w-4" />{step === 1 ? 'Salir' : 'Anterior'}
-        </Button>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="outline" onClick={handleSaveDraft}>
-            <Save className="mr-2 h-4 w-4" />Guardar borrador
-          </Button>
-          {step < 8 ? (
-            <Button onClick={handleNext} disabled={!canProceed}>
-              Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          ) : (
-            <Button onClick={handleSubmit} disabled={!declaration}>
-              <Send className="mr-2 h-4 w-4" />Enviar solicitud
-            </Button>
-          )}
         </div>
-      </div>
+
+        {/* Footer actions */}
+        <footer className="flex flex-col gap-3 border-t border-separator-border bg-background-secondary-default px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <Button variant="secondary" leadingIcon={RiArrowLeftLine} onClick={step === 1 ? () => setConfirmExit(true) : handlePrev}>
+            {step === 1 ? 'Salir' : 'Anterior'}
+          </Button>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button variant="secondary" leadingIcon={RiSaveLine} onClick={handleSaveDraft}>
+              Guardar borrador
+            </Button>
+            {step < 8 ? (
+              <Button trailingIcon={RiArrowRightLine} onClick={handleNext} disabled={!canProceed}>
+                Siguiente
+              </Button>
+            ) : (
+              <Button leadingIcon={RiSendPlaneLine} onClick={handleSubmit} disabled={!declaration}>
+                Enviar solicitud
+              </Button>
+            )}
+          </div>
+        </footer>
+      </section>
 
       {/* Exit confirmation */}
       <AlertDialog open={confirmExit} onOpenChange={setConfirmExit}>
@@ -1188,24 +1244,59 @@ export default function NewRequestPage() {
   );
 }
 
+/** Selectable card recipe (BoardUI radio/checkbox card look) for the wizard's pickers. */
+const choiceCard = cx(
+  'flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-border-button-default bg-background-primary-default text-start shadow-xs',
+  'outline-none transition-[background-color,border-color,box-shadow] duration-150 ease',
+  'hover:border-border-button-hover hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+);
+const choiceCardSelected =
+  'border-accent-500 bg-background-secondary-default ring-2 ring-accent-500/20 hover:border-accent-500 hover:bg-background-secondary-default';
+
+const glyphState = (isSelected: boolean) => ({
+  isSelected,
+  isIndeterminate: false,
+  isFocusVisible: false,
+  isDisabled: false,
+  isHovered: false,
+});
+
+function InlineError({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="alert" className="text-body-2-medium text-text-error-primary">
+      {children}
+    </p>
+  );
+}
+
 function Field({ label, required, children, className, error, description }: { label: string; required?: boolean; children: React.ReactNode; className?: string; error?: string; description?: string }) {
   return (
-    <div className={className}>
-      <Label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-text-primary">
-        {label}{required && <span className="text-danger">*</span>}
-      </Label>
-      {description && <p className="mb-1.5 text-xs text-text-muted">{description}</p>}
+    <UiField data-invalid={Boolean(error)} className={className}>
+      <FieldLabel>
+        {label}
+        {required && <span className="text-text-error-primary">*</span>}
+      </FieldLabel>
+      {description && <FieldDescription>{description}</FieldDescription>}
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </UiField>
   );
 }
 
 function ReviewBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-border p-4">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{title}</h4>
-      <div className="min-w-0 break-words text-text-primary">{children}</div>
+    <section className="flex min-w-0 flex-col gap-2 rounded-2xl bg-background-secondary-default p-4">
+      <h4 className="m-0 text-caption-1-semibold text-text-tertiary">{title}</h4>
+      <div className="min-w-0 break-words text-body-regular text-text-primary">{children}</div>
+    </section>
+  );
+}
+
+function ReviewItem({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-body-2-regular text-text-tertiary">{label}</dt>
+      <dd className="m-0 min-w-0 break-words text-body-medium text-text-primary">{children}</dd>
     </div>
   );
 }
@@ -1314,36 +1405,41 @@ function BeneficiaryEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {editingBeneficiary ? 'Editar beneficiario' : 'Agregar beneficiario'}
           </DialogTitle>
+          <DialogDescription>
+            Datos de la persona tal como aparecerán en el carné o permiso.
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {autocompleteUsers.length > 0 && (
-            <Field
-              label="Seleccionar usuario existente (opcional)"
-              description="Autocompleta los datos desde una cuenta SGA existente."
-            >
-              <Select
-                value={form.participantUserId ?? ''}
-                onValueChange={handleUserSelect}
+            <div className="rounded-2xl bg-background-secondary-default p-4">
+              <Field
+                label="Seleccionar usuario existente (opcional)"
+                description="Autocompleta los datos desde una cuenta SGA existente."
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="No — ingreso manual" />
-                </SelectTrigger>
-                <SelectContent>
-                  {autocompleteUsers.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.firstName} {u.lastName}
-                      {u.documentNumber ? ` · ${u.documentNumber}` : ''}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+                <Select
+                  value={form.participantUserId ?? ''}
+                  onValueChange={handleUserSelect}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="No — ingreso manual" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {autocompleteUsers.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.firstName} {u.lastName}
+                        {u.documentNumber ? ` · ${u.documentNumber}` : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1411,37 +1507,36 @@ function BeneficiaryEditorDialog({
                 placeholder="Cubre la empresa de asistencia si aplica"
               />
             </Field>
-            <div className="flex flex-wrap items-end gap-4 sm:col-span-2">
-              <label className="flex items-center gap-2 text-sm text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={form.personalEmergency}
-                  onChange={(e) =>
-                    setForm({ ...form, personalEmergency: e.target.checked })
-                  }
-                  className="h-4 w-4 rounded border-border-strong accent-brand-600"
-                />
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-separator-border pt-4 sm:col-span-2">
+              <Checkbox
+                isSelected={form.personalEmergency}
+                onChange={(checked) => setForm({ ...form, personalEmergency: checked })}
+              >
                 Personal de emergencia
-              </label>
-              <label className="flex items-center gap-2 text-sm text-text-secondary">
-                <input
-                  type="checkbox"
-                  checked={form.usePreviousPhoto}
-                  onChange={(e) =>
-                    setForm({ ...form, usePreviousPhoto: e.target.checked })
-                  }
-                  className="h-4 w-4 rounded border-border-strong accent-brand-600"
-                />
+              </Checkbox>
+              <Checkbox
+                isSelected={form.usePreviousPhoto}
+                onChange={(checked) => setForm({ ...form, usePreviousPhoto: checked })}
+              >
                 Reutilizar foto anterior (renovaciones)
-              </label>
+              </Checkbox>
             </div>
           </div>
 
-          {error && <p className="text-sm text-danger">{error}</p>}
+          {error && (
+            <Notification
+              role="alert"
+              status="error"
+              dismissible={false}
+              title="Revise los datos del beneficiario"
+              description={error}
+              className="w-full max-w-none"
+            />
+          )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button onClick={handleSave}>

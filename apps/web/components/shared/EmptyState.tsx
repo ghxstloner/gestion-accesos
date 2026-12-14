@@ -1,38 +1,37 @@
 'use client';
 
-import { cn } from '@/lib/utils';
-import { Inbox } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
+import { RiFolderOpenLine } from '@remixicon/react';
+import { cx } from '@/utils/cx';
 
 export function EmptyState({
-  icon: Icon = Inbox,
+  icon: Icon = RiFolderOpenLine,
   title,
   description,
   action,
   className,
 }: {
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   title: string;
   description?: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
   className?: string;
 }) {
   return (
     <div
-      className={cn(
-        'flex flex-col items-center justify-center gap-3 px-6 py-16 text-center',
-        className
+      className={cx(
+        'flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-border-button-default px-6 py-12 text-center',
+        className,
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-background-subtle text-text-muted">
-        <Icon className="h-6 w-6" />
+      <span className="grid size-11 place-items-center rounded-full bg-background-secondary-default text-foreground-icon-secondary shadow-xs">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="flex max-w-sm flex-col gap-1">
+        <p className="text-headline-semibold text-text-primary">{title}</p>
+        {description && <p className="text-body-regular text-text-tertiary">{description}</p>}
       </div>
-      <div>
-        <p className="text-sm font-semibold text-text-primary">{title}</p>
-        {description && (
-          <p className="mt-1 max-w-sm text-sm text-text-muted">{description}</p>
-        )}
-      </div>
-      {action && <div className="mt-2">{action}</div>}
+      {action}
     </div>
   );
 }

@@ -1067,6 +1067,24 @@ export interface SystemSettingsResponse {
   fromName: string | null;
   replyToEmail: string | null;
   smtpPasswordConfigured: boolean;
+  aiDefaultProvider: "ANTHROPIC" | "OPENAI" | "GEMINI";
+  anthropicModel: string | null;
+  openaiModel: string | null;
+  geminiModel: string | null;
+  anthropicApiKeyConfigured: boolean;
+  openaiApiKeyConfigured: boolean;
+  geminiApiKeyConfigured: boolean;
+}
+
+export interface AiSettingsInput {
+  aiDefaultProvider?: SystemSettingsResponse["aiDefaultProvider"];
+  anthropicApiKey?: string;
+  anthropicModel?: string;
+  openaiApiKey?: string;
+  openaiModel?: string;
+  geminiApiKey?: string;
+  geminiModel?: string;
+  clearAiKeys?: Array<SystemSettingsResponse["aiDefaultProvider"]>;
 }
 
 export function useSettingsQuery() {
@@ -1080,13 +1098,16 @@ export function useUpdateSettingsMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (
-      input: Partial<SystemSettingsResponse> & { smtpPassword?: string },
+      input: Partial<SystemSettingsResponse> & { smtpPassword?: string } & AiSettingsInput,
     ) =>
       apiFetch<SystemSettingsResponse>("/settings", {
         method: "PATCH",
         json: input,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["settings"] });
+      void qc.invalidateQueries({ queryKey: ["ai", "providers"] });
+    },
   });
 }
 

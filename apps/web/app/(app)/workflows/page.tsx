@@ -2,12 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Plus, Workflow as WorkflowIcon, Search } from "lucide-react";
+import {
+  RiAddLine as Plus,
+  RiFlowChart as WorkflowIcon,
+  RiSearchLine as Search,
+} from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/shared/StatusBadge";
+import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -93,14 +98,14 @@ export default function WorkflowsListPage() {
       sortable: true,
       sortValue: (r) => r.name,
       cell: (r) => (
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <Link
             href={`/workflows/${r.id}`}
-            className="font-semibold text-brand-700 hover:underline"
+            className="truncate rounded-sm text-body-medium text-text-primary outline-none hover:text-accent-600 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             {r.name}
           </Link>
-          <p className="truncate text-xs text-text-muted">{r.description || "—"}</p>
+          <p className="truncate text-body-2-regular text-text-tertiary">{r.description || "—"}</p>
         </div>
       ),
     },
@@ -110,9 +115,9 @@ export default function WorkflowsListPage() {
       sortable: true,
       sortValue: (r) => r.key,
       cell: (r) => (
-        <code className="rounded bg-background-subtle px-1.5 py-0.5 text-xs">
+        <Chip variant="caption" color="soft" className="font-mono">
           {r.key}
-        </code>
+        </Chip>
       ),
     },
     {
@@ -120,11 +125,11 @@ export default function WorkflowsListPage() {
       header: "Tipo de solicitud",
       cell: (r) =>
         r.requestType ? (
-          <span className="text-sm">
+          <span className="text-body-regular text-text-primary">
             {REQUEST_TYPE_LABEL[r.requestType] ?? r.requestType}
           </span>
         ) : (
-          <span className="text-sm text-text-muted">—</span>
+          <span className="text-body-regular text-text-tertiary">—</span>
         ),
     },
     {
@@ -144,7 +149,7 @@ export default function WorkflowsListPage() {
       sortable: true,
       sortValue: (r) => r.updatedAt,
       cell: (r) => (
-        <span className="text-sm text-text-muted">{formatDate(r.updatedAt)}</span>
+        <span className="text-body-regular text-text-secondary tabular-nums">{formatDate(r.updatedAt)}</span>
       ),
     },
     {
@@ -160,14 +165,14 @@ export default function WorkflowsListPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Flujos de trabajo"
         description="Diseña y publica los flujos de aprobación para cada tipo de solicitud."
         actions={
           <Button asChild>
             <Link href="/workflows/new">
-              <Plus className="h-4 w-4" />
+              <Plus className="size-4" aria-hidden />
               Nuevo flujo
             </Link>
           </Button>
@@ -176,8 +181,11 @@ export default function WorkflowsListPage() {
 
       {/* Filtros */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[240px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+        <div className="relative min-w-60 flex-1">
+          <Search
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-foreground-icon-tertiary"
+            aria-hidden
+          />
           <Input
             value={search}
             onChange={(e) => {
@@ -185,7 +193,8 @@ export default function WorkflowsListPage() {
               setPage(1);
             }}
             placeholder="Buscar por nombre o código…"
-            className="pl-9"
+            aria-label="Buscar flujos"
+            className="ps-9"
           />
         </div>
         <Select
@@ -195,7 +204,7 @@ export default function WorkflowsListPage() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-48" aria-label="Filtrar por estado">
             <SelectValue placeholder="Estado" />
           </SelectTrigger>
           <SelectContent>
@@ -225,7 +234,7 @@ export default function WorkflowsListPage() {
           action={
             <Button asChild>
               <Link href="/workflows/new">
-                <Plus className="h-4 w-4" />
+                <Plus className="size-4" aria-hidden />
                 Crear flujo
               </Link>
             </Button>
@@ -242,8 +251,8 @@ export default function WorkflowsListPage() {
           />
           {/* Paginación server-side */}
           {data && data.total > data.pageSize && (
-            <div className="flex items-center justify-between text-sm">
-              <p className="text-text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-body-2-regular text-text-tertiary tabular-nums">
                 Mostrando {(data.page - 1) * data.pageSize + 1}–
                 {Math.min(data.page * data.pageSize, data.total)} de {data.total}
                 {isFetching ? " · cargando…" : ""}

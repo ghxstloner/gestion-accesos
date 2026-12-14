@@ -1,215 +1,231 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@layer theme, base, components, utilities;
+@import '../styles/globals.css';
+@import '@fontsource-variable/manrope';
+@import 'tw-animate-css';
 
 /* ===========================================================================
-   Tailwind v4 design tokens (replaces the old tailwind.config.ts colors map).
-   Every --color-* slot becomes a usable utility class (e.g. --color-brand-600
-   powers bg-brand-600 / text-brand-600 / border-brand-600 / ring-brand-600).
+   SGA sobre BoardUI — misma base visual que el administrativo de ARA.
+
+   BoardUI (styles/theme.css) define la paleta y los tokens semánticos. Aquí:
+   1. Fijamos la fuente (Manrope) y la marca institucional (rampa accent).
+   2. Re-exportamos los tokens heredados del SGA (surface, brand-*, text-muted,
+      success/warning/danger…) apuntando a tokens BoardUI, para que las
+      pantallas existentes hereden el mismo lenguaje visual y el modo oscuro.
    =========================================================================== */
-@theme {
-  /* Brand blues */
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: var(--app-primary);
-  --color-brand-700: var(--app-primary);
-  --color-brand-800: var(--app-primary);
-  --color-brand-900: var(--app-primary);
-  --color-brand-950: var(--app-primary);
 
-  /* Backgrounds & surfaces */
-  --color-background: #f4f7fb;
-  --color-background-subtle: #eaf0f8;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-
-  /* Borders */
-  --color-border: #dde4ee;
-  --color-border-subtle: #e9eef5;
-  --color-border-strong: #c6d0dd;
-
-  /* Text */
-  --color-text-primary: #101828;
-  --color-text-secondary: #475467;
-  --color-text-muted: #667085;
-  --color-text-disabled: #98a2b3;
-  --color-text-inverse: #ffffff;
-
-  /* Status colors */
-  --color-success: #17a673;
-  --color-success-soft: #e9f8f2;
-  --color-warning: #e7a008;
-  --color-warning-soft: #fff7dc;
-  --color-danger: #d92d20;
-  --color-danger-soft: #feeceb;
-  --color-info: #2f80ed;
-  --color-info-soft: #eaf3ff;
-
-  /* shadcn/ui semantic tokens (HSL-driven for compatibility with primitives). */
-  --color-foreground: hsl(222 22% 11%);
-  --color-primary: hsl(221 83% 53%);
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-secondary: hsl(218 23% 96%);
-  --color-secondary-foreground: hsl(222 22% 11%);
-  --color-muted: hsl(218 23% 96%);
-  --color-muted-foreground: hsl(215 16% 47%);
-  --color-accent: hsl(214 100% 97%);
-  --color-accent-foreground: hsl(224 64% 33%);
-  --color-destructive: hsl(1 70% 45%);
-  --color-destructive-foreground: hsl(0 0% 100%);
-  --color-card: hsl(0 0% 100%);
-  --color-card-foreground: hsl(222 22% 11%);
-  --color-popover: hsl(0 0% 100%);
-  --color-popover-foreground: hsl(222 22% 11%);
-  --color-input: hsl(218 24% 89%);
-  --color-ring: hsl(221 83% 53%);
-
-  /* Charts */
-  --color-chart-1: hsl(219 83% 52%);
-  --color-chart-2: hsl(160 60% 45%);
-  --color-chart-3: hsl(24 80% 55%);
-  --color-chart-4: hsl(280 65% 60%);
-  --color-chart-5: hsl(340 75% 55%);
-
-  /* Radius & font family */
-  --radius: 0.75rem;
-  --radius-sm: calc(0.5rem - 4px);
-  --radius-md: calc(0.5rem - 2px);
-  --radius-lg: 0.5rem;
-  --radius-xl: calc(0.5rem + 4px);
-  --radius-2xl: calc(0.5rem + 8px);
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-
-  /* Sidebar */
-  --sidebar-background: var(--color-surface);
-  --sidebar-foreground: var(--color-text-secondary);
-  --sidebar-primary: var(--color-brand-600);
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--color-brand-50);
-  --sidebar-accent-foreground: var(--color-brand-700);
-  --sidebar-border: var(--color-border-subtle);
-  --sidebar-ring: var(--color-brand-600);
+:root {
+  --font-inter: 'Manrope Variable', sans-serif;
+  /* Marca: azul SGA (eléctrico → marino), alineado con la marca de public/brand. */
+  --primary: #1e5bff;
+  --navy: #0a2a99;
+  /* Curvas "Apple": salida suave y resorte con ligero rebote. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Plain CSS variables kept available for `var(--brand-950)` style overrides
-   outside of Tailwind utilities (e.g. inline styles, custom keyframes). */
+:root:not(.dark) {
+  /* Sombras en capas, suaves y con tinte frío (azul marino muy diluido). */
+  --shadow-xs: 0 1px 2px 0 rgb(15 30 70 / 0.05), 0 0 0 0.5px rgb(15 30 70 / 0.02);
+  --shadow-sm: 0 1px 2px 0 rgb(15 30 70 / 0.05), 0 2px 6px -1px rgb(15 30 70 / 0.06);
+  --shadow-md: 0 2px 4px -1px rgb(15 30 70 / 0.05), 0 8px 20px -6px rgb(15 30 70 / 0.1);
+  --shadow-lg: 0 4px 8px -2px rgb(15 30 70 / 0.05), 0 16px 32px -8px rgb(15 30 70 / 0.12);
+  --shadow-card: 0 1px 2px 0 rgb(15 30 70 / 0.05);
+}
+
+/* Rampa de acento BoardUI: CTA, selección, foco, tabs, switches… */
 :root {
-  --app-primary: #2563eb;
-  --brand-50: #eff6ff;
-  --brand-100: #dbeafe;
-  --brand-200: #bfdbfe;
-  --brand-300: #93c5fd;
-  --brand-400: #60a5fa;
-  --brand-500: #3b82f6;
-  --brand-600: var(--app-primary);
-  --brand-700: var(--app-primary);
-  --brand-800: var(--app-primary);
-  --brand-900: var(--app-primary);
-  --brand-950: var(--app-primary);
-  --background: #f4f7fb;
-  --background-subtle: #eaf0f8;
-  --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --border: #dde4ee;
-  --border-subtle: #e9eef5;
-  --border-strong: #c6d0dd;
-  --text-primary: #101828;
-  --text-secondary: #475467;
-  --text-muted: #667085;
-  --text-disabled: #98a2b3;
-  --success: #17a673;
-  --success-soft: #e9f8f2;
-  --warning: #e7a008;
-  --warning-soft: #fff7dc;
-  --danger: #d92d20;
-  --danger-soft: #feeceb;
-  --info: #2f80ed;
-  --info-soft: #eaf3ff;
+  --color-accent-50: #eef4ff;
+  --color-accent-100: #dde8ff;
+  --color-accent-200: #bfd3ff;
+  --color-accent-300: #93b4ff;
+  --color-accent-400: #5d8dff;
+  --color-accent-500: var(--primary);
+  --color-accent-600: #1446e0;
+  --color-accent-700: #1038bb;
+  --color-accent-800: #0d2f98;
+  --color-accent-900: #0b2577;
+  --color-accent-950: #071746;
+
+  /* Superficies: blanco puro sobre un gris frío muy claro. */
+  --color-background-full: #f4f6fb;
+  --color-background-secondary-default: #f1f4fa;
+  --color-background-secondary-hover: #e7ecf5;
+  --color-background-tertiary-default: #e6ebf4;
+  --color-background-tertiary-hover: #d9e0ec;
+  --color-background-primary-hover: #f3f6fb;
+  --color-border-button-default: #e2e7f0;
+  --color-border-button-hover: #cfd7e5;
+  --color-separator-border: #e8ecf3;
+  --color-kbd-background: #e3e8f2;
+  --color-theme-toggle-sidebar-background: #e6ebf4;
+
+  --shadow-lift: 0 2px 6px -1px rgb(15 30 70 / 0.06), 0 14px 32px -12px rgb(20 60 180 / 0.22);
+  --shadow-glass: 0 1px 0 0 rgb(255 255 255 / 0.7) inset, 0 8px 32px -12px rgb(15 30 70 / 0.18),
+    0 0 0 1px rgb(15 30 70 / 0.04);
+
+  /* Panel lateral azul. */
+  --sidebar-from: #2563ff;
+  --sidebar-via: #1746e6;
+  --sidebar-to: #0b2fa8;
+}
+.dark {
+  --color-accent-300: #a9c2ff;
+  --color-accent-400: #7aa0ff;
+  --color-accent-500: #4f7dff;
+  --color-accent-600: #3b6bff;
+  --color-accent-700: #2a55e6;
+  --color-accent-800: #1c3fb3;
+  --color-accent-900: #152f80;
+  --color-accent-950: #0d1d4f;
+
+  /* Grises azulados profundos en lugar de negro neutro. */
+  --color-background-full: #0a0e17;
+  --color-background-primary-default: #121826;
+  --color-background-primary-hover: #182033;
+  --color-background-secondary-default: #0e1420;
+  --color-background-secondary-hover: #1a2234;
+  --color-background-tertiary-default: #1a2234;
+  --color-background-tertiary-hover: #232d42;
+  --color-border-button-default: #222c40;
+  --color-border-button-hover: #2e3a52;
+  --color-separator-border: #1c2536;
+  --color-kbd-background: #222c40;
+  --color-theme-toggle-sidebar-background: #1a2234;
+
+  --shadow-lift: 0 2px 6px -1px rgb(0 0 0 / 0.3), 0 14px 32px -12px rgb(0 0 0 / 0.55);
+  --shadow-glass: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 32px -12px rgb(0 0 0 / 0.5),
+    0 0 0 1px rgb(255 255 255 / 0.04);
+
+  --sidebar-from: #1b47c9;
+  --sidebar-via: #12328f;
+  --sidebar-to: #0a1d5c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* shadcn/ui semánticos (mismo mapeo que la referencia). */
+  --color-background: var(--color-background-full);
+  --color-foreground: var(--color-text-primary);
+  --color-card: var(--color-background-primary-default);
+  --color-card-foreground: var(--color-text-primary);
+  --color-popover: var(--color-background-primary-default);
+  --color-popover-foreground: var(--color-text-primary);
+  --color-primary: var(--color-accent-500);
+  --color-primary-foreground: #fff;
+  --color-secondary: var(--color-background-secondary-default);
+  --color-secondary-foreground: var(--color-text-primary);
+  --color-muted: var(--color-background-secondary-default);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-accent: var(--color-background-secondary-hover);
+  --color-accent-foreground: var(--color-text-primary);
+  --color-destructive: var(--color-red-600);
+  --color-destructive-foreground: #fff;
+  --color-border: var(--color-border-button-default);
+  --color-input: var(--color-border-button-default);
+  --color-ring: var(--color-border-focus-ring);
+
+  /* Tokens heredados del SGA → BoardUI. */
+  --color-background-subtle: var(--color-background-secondary-default);
+  --color-surface: var(--color-background-primary-default);
+  --color-surface-muted: var(--color-background-secondary-default);
+  --color-border-subtle: var(--color-separator-border);
+  --color-border-strong: var(--color-border-button-hover);
+  --color-text-muted: var(--color-text-secondary);
+  --color-text-inverse: var(--color-text-white);
+
+  --color-brand-50: var(--color-accent-50);
+  --color-brand-100: var(--color-accent-100);
+  --color-brand-200: var(--color-accent-200);
+  --color-brand-300: var(--color-accent-300);
+  --color-brand-400: var(--color-accent-400);
+  --color-brand-500: var(--color-accent-500);
+  --color-brand-600: var(--color-accent-500);
+  --color-brand-700: var(--color-accent-600);
+  --color-brand-800: var(--color-accent-600);
+  --color-brand-900: var(--color-accent-700);
+  --color-brand-950: var(--color-accent-700);
+
+  --color-success: var(--color-green-600);
+  --color-success-soft: color-mix(in srgb, var(--color-green-500) 10%, transparent);
+  --color-warning: var(--color-amber-600);
+  --color-warning-soft: color-mix(in srgb, var(--color-amber-400) 14%, transparent);
+  --color-warning-foreground: var(--color-amber-950);
+  --color-danger: var(--color-red-600);
+  --color-danger-700: var(--color-red-700);
+  --color-danger-soft: color-mix(in srgb, var(--color-red-500) 9%, transparent);
+  --color-info: var(--color-blue-600);
+  --color-info-soft: color-mix(in srgb, var(--color-blue-500) 10%, transparent);
+
+  --color-chart-1: var(--color-accent-500);
+}
+
+/* Variables planas para estilos en línea / impresión. */
+:root {
+  --brand-600: var(--color-accent-500);
+  --brand-700: var(--color-accent-600);
+  --brand-950: var(--color-accent-700);
 }
 
 @layer base {
   * {
-    border-color: var(--color-border);
-  }
-  /* Candado anti-doble scroll: el documento nunca debe generar su propio scroll.
-     Todo el scroll vertical vive dentro del <main> con overflow-y-auto del AppShell. */
-  html,
-  body {
-    height: 100%;
-    overflow: hidden;
+    border-color: var(--color-border-button-default);
   }
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
   body {
-    background-color: var(--color-background);
+    margin: 0;
+    background-color: var(--color-background-full);
     color: var(--color-text-primary);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-family: var(--font-sans);
     min-width: 320px;
   }
   ::selection {
-    background-color: var(--color-brand-200);
-    color: var(--color-brand-900);
+    background-color: var(--color-accent-100);
+    color: var(--color-accent-700);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
   }
 }
 
 @layer utilities {
   .font-display {
-    font-family: var(--font-jakarta), ui-sans-serif, sans-serif;
-    font-weight: 750;
-    letter-spacing: -0.035em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
   .premium-card {
-    box-shadow:
-      0 1px 2px rgb(23 37 84 / 5%),
-      0 18px 48px rgb(23 37 84 / 7%);
+    box-shadow: var(--shadow-xs);
   }
 }
 
 @layer components {
-  /* Scrollbar estético.
-     - .scrollbar-thin: scrollbars visibles siempre (contenedores con overflow-y-auto).
-     - *: estilo subtle para cualquier otro scroll anidado (selects, dropdowns). */
-  .scrollbar-thin,
-  * {
+  .skip-link {
+    position: fixed;
+    inset-inline-start: 16px;
+    top: -100px;
+    z-index: 100;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--color-background-primary-default);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-dropdown);
+  }
+  .skip-link:focus {
+    top: 16px;
+  }
+  .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-text-disabled) 55%, transparent) transparent;
-  }
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  *::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--color-text-disabled) 45%, transparent);
-    border-radius: 9999px;
-    border: 3px solid transparent;
-    background-clip: content-box;
-  }
-  *:hover::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--color-text-muted) 60%, transparent);
-  }
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in srgb, var(--color-text-muted) 75%, transparent);
-  }
-}
-
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
+    scrollbar-color: color-mix(in srgb, var(--color-text-tertiary) 55%, transparent) transparent;
   }
 }
 
 .animate-fade-in {
   animation: fadeIn 0.2s ease-out;
 }
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -220,31 +236,501 @@
     transform: translateY(0);
   }
 }
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
 
-/* Retícula institucional casi imperceptible para paneles corporativos.
-   Se difumina hacia los bordes para no competir con el contenido. */
+/* Retícula institucional (paneles de login). */
 .panel-grid {
   background-image:
-    linear-gradient(to right, var(--color-brand-200) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-brand-200) 1px, transparent 1px);
+    linear-gradient(to right, var(--color-accent-200) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-accent-200) 1px, transparent 1px);
   background-size: 44px 44px;
   opacity: 0.45;
-  -webkit-mask-image: radial-gradient(
-    ellipse at center,
-    #000 25%,
-    transparent 72%
-  );
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
   mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
 }
 
-/* Accesibilidad: respetar la preferencia del usuario por movimiento reducido. */
+/* BoardUI: en modo oscuro, los pozos (inputs, chips) se hunden un paso sobre tarjetas. */
+.dark .bg-background-primary-default {
+  --color-background-tertiary-default: var(--color-background-secondary-default);
+}
+.dark .bg-background-secondary-default {
+  --color-background-tertiary-default: var(--color-background-primary-default);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .bui-skeleton,
+  .bui-skeleton::before,
+  .bui-skeleton::after {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Login (AuthShell): mismo movimiento que el acceso del administrativo ARA.
+   --------------------------------------------------------------------------- */
+.auth-page {
+  --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lp-zoom-out {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes lp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.lp-enter {
+  animation: lp-rise 760ms var(--lp-ease) both;
+  animation-delay: calc(var(--i, 0) * 85ms + 80ms);
+}
+.lp-hero-photo {
+  animation: lp-zoom-out 1800ms var(--lp-ease) both;
+}
+.lp-fade-in {
+  animation: lp-fade 900ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 85ms + 80ms);
+}
+.auth-grid {
+  background-image:
+    linear-gradient(to right, var(--color-text-white) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-text-white) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 35%, black 0%, transparent 70%);
+}
+.auth-glow {
+  will-change: transform;
+}
+.auth-glow-a {
+  animation: auth-drift-a 18s ease-in-out infinite alternate;
+}
+.auth-glow-b {
+  animation: auth-drift-b 22s ease-in-out infinite alternate;
+}
+.auth-glow-c {
+  animation: auth-drift-c 26s ease-in-out infinite alternate;
+}
+@keyframes auth-drift-a {
+  to {
+    transform: translate3d(8rem, 6rem, 0) scale(1.15);
+  }
+}
+@keyframes auth-drift-b {
+  to {
+    transform: translate3d(-6rem, -4rem, 0) scale(0.9);
+  }
+}
+@keyframes auth-drift-c {
+  to {
+    transform: translate3d(5rem, -7rem, 0) scale(1.1);
+  }
+}
+.auth-step {
+  animation: auth-step-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes auth-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-page *,
+  .auth-glow,
+  .auth-step {
+    animation: none !important;
+  }
+}
+
+/* ===========================================================================
+   Rediseño SGA — capa visual "Apple": profundidad suave, vidrio esmerilado y
+   micro-animaciones con resorte. Todo respeta prefers-reduced-motion.
+   =========================================================================== */
+
+/* Las utilidades shadow-* de Tailwind incrustan el valor del tema al compilar;
+   en claro las apuntamos a los tokens fríos definidos arriba (igual que BoardUI
+   hace en oscuro). Las variantes (hover:, disabled:) siguen ganando. */
+@layer utilities {
+  :where(html:not(.dark)) .shadow-xs {
+    --tw-shadow: var(--shadow-xs);
+  }
+  :where(html:not(.dark)) .shadow-sm {
+    --tw-shadow: var(--shadow-sm);
+  }
+  :where(html:not(.dark)) .shadow-md {
+    --tw-shadow: var(--shadow-md);
+  }
+  :where(html:not(.dark)) .shadow-lg {
+    --tw-shadow: var(--shadow-lg);
+  }
+  :where(html:not(.dark)) .shadow-card {
+    --tw-shadow: var(--shadow-card);
+  }
+}
+
+@layer components {
+  /* ---- Sidebar azul ------------------------------------------------------ */
+  .sga-sidebar {
+    position: relative;
+    isolation: isolate;
+    color: #fff;
+    background:
+      radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 0.18), transparent 55%),
+      radial-gradient(90% 50% at 100% 100%, rgb(56 189 248 / 0.16), transparent 60%),
+      linear-gradient(165deg, var(--sidebar-from) 0%, var(--sidebar-via) 48%, var(--sidebar-to) 100%);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.22),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 18px 40px -18px rgb(14 52 190 / 0.55),
+      0 2px 6px -2px rgb(14 52 190 / 0.3);
+
+    /* Los componentes BoardUI internos (Kbd, ThemeToggle, foco) leen tokens:
+       aquí se reasignan para la superficie azul. */
+    --color-text-primary: #fff;
+    --color-text-secondary: rgb(255 255 255 / 0.82);
+    --color-text-tertiary: rgb(255 255 255 / 0.58);
+    --color-foreground-icon-primary: #fff;
+    --color-foreground-icon-secondary: rgb(255 255 255 / 0.78);
+    --color-foreground-icon-tertiary: rgb(255 255 255 / 0.55);
+    --color-background-secondary-hover: rgb(255 255 255 / 0.12);
+    --color-border-focus-ring: #fff;
+    --color-kbd-background: rgb(255 255 255 / 0.16);
+    --color-kbd-foreground: rgb(255 255 255 / 0.85);
+    --color-theme-toggle-sidebar-background: rgb(255 255 255 / 0.12);
+    --color-theme-toggle-sidebar-selected-background: rgb(255 255 255 / 0.28);
+  }
+  /* Grano finísimo para que el degradado no se vea plano ("bandas"). */
+  .sga-sidebar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0.09;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Reflejo que recorre el panel muy despacio. */
+  .sga-sidebar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.07) 45%,
+      transparent 60%
+    );
+    background-size: 250% 100%;
+    animation: sga-sheen 14s ease-in-out infinite;
+  }
+
+  /* Icono "vivo": rebote de resorte al pasar el cursor por el ítem. */
+  .sga-icon-pop {
+    transition: transform 380ms var(--ease-spring);
+  }
+  .group:hover .sga-icon-pop,
+  .group:focus-visible .sga-icon-pop {
+    transform: scale(1.14) rotate(-6deg);
+  }
+  .group:active .sga-icon-pop {
+    transform: scale(0.92);
+    transition-duration: 120ms;
+  }
+
+  /* ---- Vidrio esmerilado (header, tarjetas flotantes) ------------------- */
+  .glass-bar {
+    background-color: color-mix(in srgb, var(--color-background-primary-default) 72%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    box-shadow: var(--shadow-glass);
+  }
+
+  /* ---- Tarjetas que se elevan ------------------------------------------- */
+  .card-lift {
+    transition:
+      transform 420ms var(--ease-out-soft),
+      box-shadow 420ms var(--ease-out-soft),
+      border-color 200ms ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: color-mix(in srgb, var(--color-accent-500) 22%, var(--color-border-button-default));
+  }
+
+  /* Filas: realce suave y desplazamiento mínimo al pasar el cursor. */
+  .row-hover {
+    transition:
+      background-color 180ms ease,
+      transform 320ms var(--ease-out-soft);
+  }
+  .row-hover:hover {
+    transform: translateX(2px);
+  }
+
+  /* Pastillas/insignias que aparecen con un pequeño "pop". */
+  .pop-in {
+    animation: sga-pop 420ms var(--ease-spring) both;
+  }
+
+  /* Brillo que cruza el botón principal al pasar el cursor. */
+  .btn-sheen {
+    position: relative;
+    isolation: isolate;
+  }
+  .btn-sheen::after,
+  .bg-button-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.32) 50%,
+      transparent 80%
+    );
+    transform: translateX(-120%);
+  }
+  .btn-sheen:hover:not(:disabled)::after,
+  .bg-button-primary:hover:not(:disabled):not([aria-disabled='true'])::after {
+    transition: transform 850ms var(--ease-out-soft);
+    transform: translateX(120%);
+  }
+
+  /* Entrada escalonada genérica (--i = orden). */
+  .stagger-in {
+    animation: sga-rise 620ms var(--ease-out-soft) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@keyframes sga-sheen {
+  0%,
+  100% {
+    background-position: 120% 0;
+  }
+  50% {
+    background-position: -20% 0;
+  }
+}
+@keyframes sga-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes sga-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Botón principal: halo azul suave bajo la píldora (estilo iOS). */
+.bg-button-primary:not(:disabled):not([aria-disabled='true']) {
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.22),
+    0 1px 2px 0 rgb(10 40 150 / 0.18),
+    0 6px 16px -6px color-mix(in srgb, var(--color-accent-500) 60%, transparent);
+}
+
+/* Botones: presión con resorte un poco más marcada (BoardUI usa .98). */
+.button-press-motion:active:not(:disabled):not([aria-disabled='true']) {
+  transform: scale(0.97);
+}
+
+/* ---------------------------------------------------------------------------
+   Login SGA
+   --------------------------------------------------------------------------- */
+.sga-login {
+  --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sga-aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  will-change: transform;
+}
+.sga-aurora-a {
+  animation: sga-drift-a 22s ease-in-out infinite alternate;
+}
+.sga-aurora-b {
+  animation: sga-drift-b 26s ease-in-out infinite alternate;
+}
+.sga-aurora-c {
+  animation: sga-drift-c 30s ease-in-out infinite alternate;
+}
+@keyframes sga-drift-a {
+  to {
+    transform: translate3d(6rem, 3rem, 0) scale(1.12);
+  }
+}
+@keyframes sga-drift-b {
+  to {
+    transform: translate3d(-5rem, 4rem, 0) scale(0.92);
+  }
+}
+@keyframes sga-drift-c {
+  to {
+    transform: translate3d(3rem, -4rem, 0) scale(1.08);
+  }
+}
+.sga-dots {
+  background-image: radial-gradient(rgb(255 255 255 / 0.22) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 10%, transparent 70%);
+}
+
+/* Marca: entra con desenfoque y escala; un anillo "escáner" respira detrás. */
+.sga-mark-enter {
+  animation: sga-mark-in 900ms var(--ease-spring) both;
+}
+@keyframes sga-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(8px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.sga-ring {
+  animation: sga-ring 3.2s var(--ease-out-soft) infinite;
+}
+@keyframes sga-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+/* Credencial flotante con haz de escaneo (panel lateral del login). */
+.sga-credential {
+  animation:
+    sga-rise 900ms var(--lp-ease) 250ms both,
+    sga-float 7s ease-in-out 1.2s infinite;
+}
+@keyframes sga-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-2.5deg);
+  }
+}
+.sga-scan {
+  animation: sga-scan 3.6s cubic-bezier(0.45, 0, 0.55, 1) 1.4s infinite;
+}
+@keyframes sga-scan {
+  0% {
+    transform: translateY(-10%);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(1000%);
+    opacity: 1;
+  }
+  65%,
+  100% {
+    transform: translateY(1000%);
+    opacity: 0;
+  }
+}
+.sga-verified {
+  animation: sga-verified 3.6s var(--ease-spring) 1.4s infinite;
+}
+@keyframes sga-verified {
+  0%,
+  48% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  58%,
+  92% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Campos del login: halo azul al enfocar. */
+.sga-field:focus {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent-500) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sga-sidebar::after,
+  .sga-login *,
+  .pop-in,
+  .stagger-in {
+    animation: none !important;
+  }
+  .sga-icon-pop,
+  .card-lift,
+  .row-hover {
+    transition: none !important;
+  }
+  .btn-sheen::after,
+  .bg-button-primary::after {
+    display: none;
+  }
+  .card-lift:hover,
+  .row-hover:hover,
+  .group:hover .sga-icon-pop {
+    transform: none;
   }
 }

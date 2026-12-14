@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  Edit3,
-  Power,
-  Trash2,
-  GitBranch,
-  Plus,
-} from "lucide-react";
+  RiArrowLeftLine as ArrowLeft,
+  RiEditLine as Edit3,
+  RiShutDownLine as Power,
+  RiDeleteBin6Line as Trash2,
+  RiGitBranchLine as GitBranch,
+  RiAddLine as Plus,
+} from "@remixicon/react";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/shared/StatusBadge";
+import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { toast } from "@/hooks/use-toast";
@@ -145,9 +146,14 @@ export default function WorkflowDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" size="sm" onClick={() => router.push("/workflows")}>
-        <ArrowLeft className="h-4 w-4" />
+    <div className="flex flex-col gap-6">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="self-start"
+        onClick={() => router.push("/workflows")}
+      >
+        <ArrowLeft className="size-4" aria-hidden />
         Volver a flujos
       </Button>
 
@@ -155,11 +161,11 @@ export default function WorkflowDetailPage() {
         title={def.name}
         description={def.description ?? undefined}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <>
             {canManage && !isRetired && (draft || published) && (
               <Button asChild>
                 <Link href={`/workflows/${id}/editor`}>
-                  <Edit3 className="h-4 w-4" />
+                  <Edit3 className="size-4" aria-hidden />
                   {draft ? "Editar borrador" : "Abrir editor"}
                 </Link>
               </Button>
@@ -167,13 +173,13 @@ export default function WorkflowDetailPage() {
             {canPublish && def.status === "PUBLISHED" && (
               <ConfirmDialog
                 trigger={
-                  <Button variant="outline">
-                    <Power className="h-4 w-4" />
+                  <Button variant="secondary">
+                    <Power className="size-4" aria-hidden />
                     Retirar flujo
                   </Button>
                 }
                 title="¿Retirar este flujo?"
-                description="Las solicitudes en curso continuarán con la versión que tenían asignada. Nuevas solicitudes no смогут usarlo hasta que lo vuelvas a publicar."
+                description="Las solicitudes en curso continuarán con la versión que tenían asignada. Las nuevas solicitudes no podrán usarlo hasta que lo vuelvas a publicar."
                 confirmLabel="Retirar"
                 destructive
                 onConfirm={handleRetire}
@@ -183,7 +189,7 @@ export default function WorkflowDetailPage() {
               <ConfirmDialog
                 trigger={
                   <Button variant="destructive">
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="size-4" aria-hidden />
                     Eliminar
                   </Button>
                 }
@@ -194,47 +200,28 @@ export default function WorkflowDetailPage() {
                 onConfirm={handleDelete}
               />
             )}
-          </div>
+          </>
         }
       />
 
       {/* Metadata + estado */}
       <DetailSection title="Información general">
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <dt className="text-xs font-medium text-text-muted">Código</dt>
-            <dd className="mt-0.5">
-              <code className="text-sm text-text-primary">{def.key}</code>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-text-muted">Tipo de solicitud</dt>
-            <dd className="mt-0.5 text-sm text-text-primary">
-              {def.requestType ?? "—"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-text-muted">Estado</dt>
-            <dd className="mt-0.5">
-              <Badge tone={STATUS_TONE[def.status]}>
-                {STATUS_LABEL[def.status]}
-              </Badge>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-text-muted">
-              Última actualización
-            </dt>
-            <dd className="mt-0.5 text-sm text-text-primary">
-              {formatDateTime(def.updatedAt)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-text-muted">Creado</dt>
-            <dd className="mt-0.5 text-sm text-text-primary">
-              {formatDate(def.createdAt)}
-            </dd>
-          </div>
+        <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MetaItem label="Código">
+            <Chip variant="caption" color="soft" className="font-mono">
+              {def.key}
+            </Chip>
+          </MetaItem>
+          <MetaItem label="Tipo de solicitud">{def.requestType ?? "—"}</MetaItem>
+          <MetaItem label="Estado">
+            <Badge tone={STATUS_TONE[def.status]}>
+              {STATUS_LABEL[def.status]}
+            </Badge>
+          </MetaItem>
+          <MetaItem label="Última actualización">
+            {formatDateTime(def.updatedAt)}
+          </MetaItem>
+          <MetaItem label="Creado">{formatDate(def.createdAt)}</MetaItem>
         </dl>
       </DetailSection>
 
@@ -242,15 +229,18 @@ export default function WorkflowDetailPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DetailSection title="Versión publicada">
           {published ? (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col items-start gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="success">v{published.versionNumber}</Badge>
-                <span className="text-xs text-text-muted">
+                <span className="text-body-2-regular text-text-tertiary">
                   Publicada el {formatDateTime(published.publishedAt)}
                 </span>
               </div>
-              <p className="text-xs text-text-muted">
-                Suma de verificación: <code>{published.checksum.slice(0, 12)}…</code>
+              <p className="text-body-2-regular text-text-tertiary">
+                Suma de verificación:{" "}
+                <code className="font-mono text-text-secondary">
+                  {published.checksum.slice(0, 12)}…
+                </code>
               </p>
               {canManage && !isRetired && draft && !draftQuery.data && null}
               {canManage && !isRetired && !draft && (
@@ -259,13 +249,13 @@ export default function WorkflowDetailPage() {
                   variant="outline"
                   onClick={handleCreateDraftFromPublished}
                 >
-                  <GitBranch className="h-4 w-4" />
+                  <GitBranch className="size-4" aria-hidden />
                   Crear borrador a partir de aquí
                 </Button>
               )}
             </div>
           ) : (
-            <p className="text-sm text-text-muted">
+            <p className="text-body-regular text-text-tertiary">
               Aún no hay versión publicada. Crea un borrador y publícalo para
               activar el flujo.
             </p>
@@ -274,25 +264,25 @@ export default function WorkflowDetailPage() {
 
         <DetailSection title="Borrador en curso">
           {draft ? (
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col items-start gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="warning">v{draft.versionNumber} (borrador)</Badge>
                 {canManage && (
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/workflows/${id}/editor`}>
-                      <Edit3 className="h-4 w-4" />
+                      <Edit3 className="size-4" aria-hidden />
                       Editar
                     </Link>
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-text-muted">
+              <p className="text-body-2-regular text-text-tertiary">
                 Última modificación: {formatDateTime(draft.createdAt)}
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-text-muted">No hay borrador activo.</p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-body-regular text-text-tertiary">No hay borrador activo.</p>
               {canManage && !isRetired && (
                 <div className="flex flex-wrap gap-2">
                   {published && (
@@ -301,12 +291,12 @@ export default function WorkflowDetailPage() {
                       variant="outline"
                       onClick={handleCreateDraftFromPublished}
                     >
-                      <GitBranch className="h-4 w-4" />
+                      <GitBranch className="size-4" aria-hidden />
                       Desde versión publicada
                     </Button>
                   )}
                   <Button size="sm" onClick={handleCreateBlankDraft}>
-                    <Plus className="h-4 w-4" />
+                    <Plus className="size-4" aria-hidden />
                     Nuevo borrador vacío
                   </Button>
                 </div>
@@ -319,23 +309,23 @@ export default function WorkflowDetailPage() {
       {/* Histórico */}
       {versions.length > 0 && (
         <DetailSection title="Historial de versiones">
-          <ul className="divide-y divide-border-subtle">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {versions.map((v) => (
               <li
                 key={v.id}
-                className="flex items-center justify-between py-3 text-sm"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-background-secondary-default px-4 py-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
                   <Badge tone={STATUS_TONE[v.status]}>
                     v{v.versionNumber} — {STATUS_LABEL[v.status]}
                   </Badge>
-                  <span className="text-text-muted">
+                  <span className="text-body-2-regular text-text-tertiary">
                     {v.publishedAt
                       ? `Publicada ${formatDate(v.publishedAt)}`
                       : `Creada ${formatDate(v.createdAt)}`}
                   </span>
                 </div>
-                <code className="text-xs text-text-muted">
+                <code className="font-mono text-caption-1-regular text-text-tertiary">
                   {v.checksum.slice(0, 12)}…
                 </code>
               </li>
@@ -343,6 +333,21 @@ export default function WorkflowDetailPage() {
           </ul>
         </DetailSection>
       )}
+    </div>
+  );
+}
+
+function MetaItem({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      <dt className="text-body-2-medium text-text-tertiary">{label}</dt>
+      <dd className="m-0 text-body-regular text-text-primary">{children}</dd>
     </div>
   );
 }

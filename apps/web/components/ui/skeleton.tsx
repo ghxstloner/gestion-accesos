@@ -1,12 +1,14 @@
-import { cn } from '@/lib/utils';
+import { cx } from '@/utils/cx';
 
+/** BoardUI skeleton block (components/base/skeleton/skeleton.tsx). */
 function Skeleton({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('animate-pulse rounded-md bg-muted', className)}
+      aria-hidden
+      className={cx('bui-skeleton block rounded-xl bg-text-primary/8', className)}
       {...props}
     />
   );

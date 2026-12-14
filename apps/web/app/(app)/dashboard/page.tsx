@@ -3,23 +3,28 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import {
-  Building2,
-  ClipboardList,
-  FileCheck2,
-  IdCard,
-  Plus,
-  Users,
-} from "lucide-react";
+  RiBuilding2Line as Building2,
+  RiFileList3Line as ClipboardList,
+  RiFileShield2Line as FileCheck2,
+  RiIdCardLine as IdCard,
+  RiAddLine as Plus,
+  RiArrowRightUpLine,
+  RiCheckboxCircleLine,
+  RiDraftLine,
+  RiArrowGoBackLine,
+  RiGroupLine as Users,
+} from "@remixicon/react";
 import { useSgaStore, useCurrentUserData, useStoreHydrated } from "@/lib/store";
 import { useRequestsQuery } from "@/hooks/api-workflow-hooks";
 import { toAccessRequestSummary } from "@/lib/request-mapping";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { PageHeader, StatCard } from "@/components/shared/PageHeader";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/constants";
+import { cx } from "@/utils/cx";
 import { OperationDashboard } from "@/components/dashboard/OperationDashboard";
 
 export default function DashboardPage() {
@@ -51,12 +56,12 @@ export default function DashboardPage() {
           title={`Panel — ${userData.firstName} ${userData.lastName}`}
           description="Los datos están acotados a su empresa por el backend."
           actions={
-            <Link href="/requests/new">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
+            <Button asChild>
+              <Link href="/requests/new">
+                <Plus className="size-5" aria-hidden />
                 Nueva solicitud
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
           quickAccess={[
             { label: "Mis solicitudes", href: "/requests", icon: ClipboardList },
@@ -113,24 +118,24 @@ function SolicitanteDashboard() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Mis solicitudes"
         description={`${userData?.firstName} ${userData?.lastName}`}
         actions={
-          <Link href="/requests/new">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
+          <Button asChild>
+            <Link href="/requests/new">
+              <Plus className="size-5" aria-hidden />
               Crear solicitud
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <SolicitanteStat label="Total" value={myReqs.length} />
-        <SolicitanteStat label="Borradores" value={counts.draft} />
-        <SolicitanteStat label="Devueltas" value={counts.returned} />
-        <SolicitanteStat label="Aprobadas" value={counts.approved} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard index={0} label="Total" value={myReqs.length} icon={ClipboardList} tone="brand" />
+        <StatCard index={1} label="Borradores" value={counts.draft} icon={RiDraftLine} tone="neutral" />
+        <StatCard index={2} label="Devueltas" value={counts.returned} icon={RiArrowGoBackLine} tone="warning" />
+        <StatCard index={3} label="Aprobadas" value={counts.approved} icon={RiCheckboxCircleLine} tone="success" />
       </div>
       <RecentRequestsList requests={recent} emptyHint="Cree su primera solicitud." />
     </div>
@@ -144,22 +149,13 @@ function RoleBandDashboard({ title }: { title: string }) {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 6);
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <OperationDashboard title={title} nearExpiryDays={30} />
       <RecentRequestsList
         title="Solicitudes recientes"
         requests={recent}
         emptyHint="Sin solicitudes en su ámbito."
       />
-    </div>
-  );
-}
-
-function SolicitanteStat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-xs uppercase text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold">{value}</p>
     </div>
   );
 }
@@ -174,45 +170,64 @@ function RecentRequestsList({
   emptyHint: string;
 }) {
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
-      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
+    <section className="flex min-w-0 flex-col rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
+        <h2 className="m-0 text-headline-semibold text-text-primary">{title}</h2>
+        {requests.length > 0 && (
+          <Link
+            href="/requests"
+            className="group inline-flex items-center gap-1 rounded-md text-body-medium text-accent-600 outline-none hover:underline dark:text-accent-400 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            Ver todas
+            <RiArrowRightUpLine className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+          </Link>
+        )}
+      </header>
+      <div className="px-5 pb-5">
       {requests.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title="Sin solicitudes"
           description={emptyHint}
           action={
-            <Link href="/requests/new">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
+            <Button asChild>
+              <Link href="/requests/new">
+                <Plus className="size-5" aria-hidden />
                 Crear solicitud
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           }
         />
       ) : (
-        <div className="space-y-1">
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {requests.map((r) => (
-            <Link
-              key={r.id}
-              href={`/requests/${r.id}`}
-              className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-surface-muted"
-            >
-              <RequestTypeBadge type={r.type} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-text-primary">
-                  {r.number}
-                </p>
-                <p className="truncate text-xs text-text-muted">{r.reason}</p>
-              </div>
-              <span className="hidden text-xs text-text-muted sm:block">
-                {formatDate(r.createdAt)}
-              </span>
-              <StatusBadge status={r.status} />
-            </Link>
+            <li key={r.id}>
+              <Link
+                href={`/requests/${r.id}`}
+                className={cx(
+                  "row-hover flex items-center gap-3 rounded-2xl bg-background-secondary-default px-4 py-3 outline-none",
+                  "hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                )}
+              >
+                <RequestTypeBadge type={r.type} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate text-body-medium text-text-primary tabular-nums">
+                    {r.number}
+                  </span>
+                  <span className="truncate text-body-2-regular text-text-tertiary">
+                    {r.reason}
+                  </span>
+                </div>
+                <span className="hidden text-body-2-regular text-text-tertiary tabular-nums sm:block">
+                  {formatDate(r.createdAt)}
+                </span>
+                <StatusBadge status={r.status} />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+      </div>
     </section>
   );
 }

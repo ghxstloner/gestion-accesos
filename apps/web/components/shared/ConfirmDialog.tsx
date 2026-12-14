@@ -1,17 +1,14 @@
 'use client';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { cloneElement, isValidElement, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { AlertDialog } from '@/components/base/modal/modal';
 
+type ClickableProps = { onClick?: (event: MouseEvent<HTMLElement>) => void; disabled?: boolean };
+
+/**
+ * Confirmation prompt on BoardUI's AlertDialog (Modal preset). `trigger` is any
+ * clickable element; it opens the dialog on click, keeping its own onClick.
+ */
 export function ConfirmDialog({
   trigger,
   title,
@@ -21,7 +18,7 @@ export function ConfirmDialog({
   destructive,
   onConfirm,
 }: {
-  trigger: React.ReactNode;
+  trigger: ReactNode;
   title: string;
   description?: string;
   confirmLabel?: string;
@@ -29,24 +26,35 @@ export function ConfirmDialog({
   destructive?: boolean;
   onConfirm: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+
+  const opener = isValidElement<ClickableProps>(trigger) ? (
+    cloneElement(trigger as ReactElement<ClickableProps>, {
+      onClick: (event: MouseEvent<HTMLElement>) => {
+        trigger.props.onClick?.(event);
+        if (!event.defaultPrevented) setOpen(true);
+      },
+    })
+  ) : (
+    <span role="presentation" onClick={() => setOpen(true)}>
+      {trigger}
+    </span>
+  );
+
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
-            className={destructive ? 'bg-danger text-white hover:bg-danger/90' : ''}
-          >
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      {opener}
+      <AlertDialog
+        isOpen={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        variant={destructive ? 'danger' : 'default'}
+        icon={destructive ? undefined : false}
+        confirmLabel={confirmLabel}
+        cancelLabel={cancelLabel}
+        onConfirm={onConfirm}
+      />
+    </>
   );
 }

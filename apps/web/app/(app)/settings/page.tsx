@@ -3,30 +3,26 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
-  Building2,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Mail,
-  Save,
-  Server,
-  ShieldCheck,
-  UploadCloud,
-  Loader2,
-} from "lucide-react";
+  RiBuilding2Line as Building2,
+  RiCheckboxCircleLine as CheckCircle2,
+  RiEyeLine as Eye,
+  RiEyeOffLine as EyeOff,
+  RiKey2Line as KeyRound,
+  RiMailLine as Mail,
+  RiSaveLine as Save,
+  RiServerLine as Server,
+  RiShieldCheckLine as ShieldCheck,
+  RiUploadCloud2Line as UploadCloud,
+  RiLoader4Line as Loader2,
+} from "@remixicon/react";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Field as UiField, FieldLabel } from "@/components/ui/field";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Chip } from "@/components/base/badges/chip";
+import { Select } from "@/components/workspace/select";
 import {
   useSettingsQuery,
   useUpdateSettingsMutation,
@@ -34,6 +30,7 @@ import {
 } from "@/hooks/api-hooks";
 import { toast } from "@/hooks/use-toast";
 import { resolveApiAsset } from "@/lib/api-config";
+import { AiSettingsSection } from "@/components/ai/AiSettingsSection";
 
 type SettingsForm = {
   companyName: string;
@@ -130,36 +127,35 @@ export default function SettingsPage() {
   };
   if (isLoading) return <PageSkeleton variant="settings" />;
   return (
-    <div className="space-y-7">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Configuración"
-        description="Identidad corporativa y entrega de correo"
+        description="Identidad corporativa, entrega de correo e inteligencia artificial"
         actions={
-          <Button onClick={save} disabled={update.isPending}>
-            <Save className="mr-2 h-4 w-4" />
+          <Button leadingIcon={Save} onClick={save} disabled={update.isPending}>
             {update.isPending ? "Guardando…" : "Guardar cambios"}
           </Button>
         }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)]">
-        <div className="space-y-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <DetailSection title="Identidad del sistema">
-            <div className="grid gap-5 sm:grid-cols-[120px_1fr]">
-              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-3xl border border-border bg-surface-muted p-4 shadow-inner">
+            <div className="grid gap-5 sm:grid-cols-[112px_1fr]">
+              <div className="flex size-28 items-center justify-center overflow-hidden rounded-2xl border border-border-button-default bg-background-secondary-default p-4">
                 {form.logoUrl ? (
                   <Image
                     src={resolveApiAsset(form.logoUrl)}
                     alt="Vista previa del logo"
                     width={100}
                     height={100}
-                    className="h-full w-full object-contain"
+                    className="size-full object-contain"
                     unoptimized
                   />
                 ) : (
-                  <Building2 className="h-10 w-10 text-brand-500" />
+                  <Building2 className="size-10 text-foreground-icon-tertiary" aria-hidden />
                 )}
               </div>
-              <div className="space-y-4">
+              <div className="flex min-w-0 flex-col gap-4">
                 <Field label="Nombre de la empresa">
                   <Input
                     value={form.companyName}
@@ -168,7 +164,7 @@ export default function SettingsPage() {
                   />
                 </Field>
                 <Field label="Logo del SGA">
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-brand-300 bg-brand-50/60 px-4 py-3 transition hover:border-brand-500 hover:bg-brand-50">
+                  <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border-button-default px-4 py-3 transition-colors hover:border-border-button-hover hover:bg-background-secondary-hover focus-within:ring-2 focus-within:ring-border-focus-ring">
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
@@ -178,20 +174,20 @@ export default function SettingsPage() {
                         void handleLogoUpload(event.target.files?.[0])
                       }
                     />
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-brand-600 shadow-sm">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-secondary-default text-foreground-icon-secondary">
                       {uploadLogo.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="size-5 animate-spin" aria-hidden />
                       ) : (
-                        <UploadCloud className="h-4 w-4" />
+                        <UploadCloud className="size-5" aria-hidden />
                       )}
                     </span>
-                    <span>
-                      <span className="block text-xs font-bold text-brand-900">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-body-medium text-text-primary">
                         {uploadLogo.isPending
                           ? "Subiendo imagen…"
                           : "Seleccionar imagen"}
                       </span>
-                      <span className="block text-[10px] text-text-muted">
+                      <span className="text-body-2-regular text-text-tertiary">
                         PNG, JPG o WEBP · máximo 2 MB
                       </span>
                     </span>
@@ -225,17 +221,13 @@ export default function SettingsPage() {
               </Field>
               <Field label="Seguridad">
                 <Select
+                  aria-label="Seguridad"
                   value={form.smtpSecurity}
-                  onValueChange={(value) => field("smtpSecurity", value)}
+                  onChange={(e) => field("smtpSecurity", e.target.value)}
                 >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="TLS">TLS (recomendado)</SelectItem>
-                    <SelectItem value="SSL">SSL</SelectItem>
-                    <SelectItem value="NONE">Sin cifrado</SelectItem>
-                  </SelectContent>
+                  <option value="TLS">TLS (recomendado)</option>
+                  <option value="SSL">SSL</option>
+                  <option value="NONE">Sin cifrado</option>
                 </Select>
               </Field>
               <Field label="Usuario SMTP">
@@ -256,28 +248,25 @@ export default function SettingsPage() {
                         ? "•••••••• (configurada)"
                         : "Contraseña o token de aplicación"
                     }
-                    className="pr-11"
+                    className="pe-11"
                     autoComplete="new-password"
                   />
-                  <button
+                  <IconButton
                     type="button"
+                    icon={showPassword ? EyeOff : Eye}
+                    size="small"
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                     onClick={() => setShowPassword((value) => !value)}
-                    className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-text-muted hover:bg-surface-muted"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
+                    className="absolute end-1.5 top-1/2 -translate-y-1/2"
+                  />
                 </div>
               </Field>
             </div>
           </DetailSection>
         </div>
-        <div className="space-y-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <DetailSection title="Identidad del remitente">
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
               <Field label="Nombre visible">
                 <Input
                   value={form.fromName}
@@ -303,19 +292,21 @@ export default function SettingsPage() {
               </Field>
             </div>
           </DetailSection>
-          <div className="rounded-2xl bg-brand-600 p-5 text-white shadow-xl shadow-brand-600/15">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-                <ShieldCheck className="h-5 w-5 text-brand-300" />
+          <section className="flex min-w-0 flex-col rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
+            <header className="flex items-start gap-3 px-5 pt-5 pb-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-secondary-default">
+                <ShieldCheck className="size-5 text-foreground-icon-secondary" aria-hidden />
               </span>
-              <div>
-                <p className="font-bold">Estado de configuración</p>
-                <p className="text-xs text-white/55">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h3 className="m-0 text-headline-semibold text-text-primary">
+                  Estado de configuración
+                </h3>
+                <p className="text-body-2-regular text-text-tertiary">
                   Resumen de disponibilidad
                 </p>
               </div>
-            </div>
-            <div className="mt-5 space-y-3">
+            </header>
+            <ul className="m-0 flex list-none flex-col gap-2 px-5 pb-5">
               {[
                 [Server, "Servidor SMTP", Boolean(form.smtpHost)],
                 [
@@ -327,28 +318,32 @@ export default function SettingsPage() {
               ].map(([Icon, label, ready]) => {
                 const C = Icon as typeof Server;
                 return (
-                  <div
+                  <li
                     key={String(label)}
-                    className="flex items-center gap-3 rounded-xl bg-white/6 px-3 py-2.5"
+                    className="flex items-center gap-3 rounded-2xl bg-background-secondary-default px-4 py-3"
                   >
-                    <C className="h-4 w-4 text-brand-300" />
-                    <span className="flex-1 text-sm text-white/75">
+                    <C className="size-4.5 shrink-0 text-foreground-icon-secondary" aria-hidden />
+                    <span className="min-w-0 flex-1 text-body-medium text-text-primary">
                       {String(label)}
                     </span>
                     {ready ? (
-                      <CheckCircle2 className="h-4 w-4 text-brand-300" />
+                      <Chip variant="caption" color="lime" className="gap-1">
+                        <CheckCircle2 className="size-3.5" aria-hidden />
+                        Listo
+                      </Chip>
                     ) : (
-                      <span className="text-[10px] uppercase tracking-wider text-white/35">
+                      <Chip variant="caption" color="neutral">
                         Pendiente
-                      </span>
+                      </Chip>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
         </div>
       </div>
+      {data && <AiSettingsSection data={data} />}
     </div>
   );
 }
@@ -363,11 +358,9 @@ function Field({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <Label className="mb-1.5 block text-xs font-bold text-text-secondary">
-        {label}
-      </Label>
+    <UiField className={className}>
+      <FieldLabel>{label}</FieldLabel>
       {children}
-    </div>
+    </UiField>
   );
 }

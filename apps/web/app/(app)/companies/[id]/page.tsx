@@ -7,24 +7,26 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  ArrowLeft,
-  Save,
-  Building2,
-  Mail,
-  Phone,
-  MapPin,
-  User,
-  Power,
-  Pencil,
-  RefreshCw,
-} from "lucide-react";
+  RiArrowLeftLine as ArrowLeft,
+  RiSaveLine as Save,
+  RiBuilding2Line as Building2,
+  RiMailLine as Mail,
+  RiPhoneLine as Phone,
+  RiMapPinLine as MapPin,
+  RiUserLine as User,
+  RiShutDownLine as Power,
+  RiPencilLine as Pencil,
+  RiRefreshLine as RefreshCw,
+} from "@remixicon/react";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { EntityStatusBadge } from "@/components/shared/StatusBadge";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/hooks/use-toast";
 import { formatDate } from "@/lib/constants";
 import {
@@ -91,12 +93,20 @@ export default function CompanyDetailPage() {
 
   if (!company) {
     return (
-      <div className="space-y-6">
-        <Button variant="outline" onClick={() => router.push("/companies")}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
+      <div className="flex flex-col items-start gap-6">
+        <Button
+          variant="secondary"
+          leadingIcon={ArrowLeft}
+          onClick={() => router.push("/companies")}
+        >
           Volver
         </Button>
-        <p className="text-sm text-text-muted">Empresa no encontrada.</p>
+        <EmptyState
+          icon={Building2}
+          title="Empresa no encontrada."
+          description="Puede que haya sido eliminada o que el enlace no sea válido."
+          className="w-full"
+        />
       </div>
     );
   }
@@ -129,31 +139,35 @@ export default function CompanyDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={company.tradeName}
         description={company.legalName}
         actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => router.push("/companies")}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
+          <>
+            <Button
+              variant="secondary"
+              leadingIcon={ArrowLeft}
+              onClick={() => router.push("/companies")}
+            >
               Volver
             </Button>
             {editing ? (
-              <Button onClick={handleSubmit(onSave)}>
-                <Save className="mr-2 h-4 w-4" />
+              <Button leadingIcon={Save} onClick={handleSubmit(onSave)}>
                 Guardar
               </Button>
             ) : (
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                <Pencil className="mr-2 h-4 w-4" />
+              <Button variant="secondary" leadingIcon={Pencil} onClick={() => setEditing(true)}>
                 Editar
               </Button>
             )}
             <ConfirmDialog
               trigger={
-                <Button variant="outline" disabled={toggleMutation.isPending}>
-                  <Power className="mr-2 h-4 w-4" />
+                <Button
+                  variant={company.status === "ACTIVE" ? "danger" : "secondary"}
+                  leadingIcon={Power}
+                  disabled={toggleMutation.isPending}
+                >
                   {company.status === "ACTIVE" ? "Desactivar" : "Activar"}
                 </Button>
               }
@@ -180,36 +194,36 @@ export default function CompanyDetailPage() {
                 );
               }}
             />
-          </div>
+          </>
         }
       />
 
-      <div className="flex items-center gap-3">
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-border bg-white p-2 shadow-sm">
+      <div className="flex items-center gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs">
+        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border-button-default bg-background-primary-default p-2 shadow-xs">
           {company.logoUrl ? (
             <Image
               src={company.logoUrl}
               alt={`Logo de ${company.tradeName}`}
               width={64}
               height={64}
-              className="h-full w-full object-contain"
+              className="size-full object-contain"
               unoptimized
             />
           ) : (
-            <Building2 className="h-7 w-7 text-brand-600" />
+            <Building2 className="size-7 text-foreground-icon-secondary" aria-hidden />
           )}
         </div>
-        <div>
+        <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <EntityStatusBadge status={company.status} />
             {company.externalClientId && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-                <RefreshCw className="h-3 w-3" />
+              <Chip variant="caption" color="blue" className="gap-1">
+                <RefreshCw className="size-3.5" aria-hidden />
                 Sincronizada con AITSA
-              </span>
+              </Chip>
             )}
           </div>
-          <p className="mt-1 text-xs text-text-muted">
+          <p className="text-body-2-regular text-text-tertiary">
             Creada el {formatDate(company.createdAt)}
             {company.externalSyncedAt &&
               ` · Última sincronización ${formatDate(company.externalSyncedAt)}`}
@@ -272,16 +286,15 @@ export default function CompanyDetailPage() {
                   placeholder="https://empresa.com/logo.svg"
                 />
               </FormField>
-              <div className="sm:col-span-2 flex justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4 sm:col-span-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => setEditing(false)}
                 >
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={updateMutation.isPending}>
-                  <Save className="mr-2 h-4 w-4" />
+                <Button type="submit" leadingIcon={Save} disabled={updateMutation.isPending}>
                   {updateMutation.isPending ? "Guardando…" : "Guardar"}
                 </Button>
               </div>
@@ -327,9 +340,9 @@ export default function CompanyDetailPage() {
           )}
         </DetailSection>
 
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
           <DetailSection title="Resumen">
-            <div className="space-y-3">
+            <div className="flex flex-col gap-2">
               {/* TODO: conectar a los endpoints de usuarios/personas/solicitudes
                   cuando migremos esos módulos. */}
               <Stat label="Usuarios" value={"-"} />
@@ -349,27 +362,27 @@ function InfoItem({
   value,
   className,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   label: string;
   value: string;
   className?: string;
 }) {
   return (
     <div className={className}>
-      <dt className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
-        <Icon className="h-3.5 w-3.5" />
+      <dt className="flex items-center gap-1.5 text-body-2-medium text-text-tertiary">
+        <Icon className="size-3.5 text-foreground-icon-tertiary" aria-hidden />
         {label}
       </dt>
-      <dd className="mt-1 text-sm text-text-primary">{value}</dd>
+      <dd className="mt-1 text-body-regular text-text-primary">{value || "—"}</dd>
     </div>
   );
 }
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-text-muted">{label}</span>
-      <span className="text-lg font-semibold text-text-primary">{value}</span>
+    <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default px-4 py-3">
+      <span className="text-body-2-regular text-text-secondary">{label}</span>
+      <span className="text-headline-semibold text-text-primary tabular-nums">{value}</span>
     </div>
   );
 }
@@ -388,13 +401,13 @@ function FormField({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <Label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-text-primary">
+    <Field data-invalid={Boolean(error)} className={className}>
+      <FieldLabel>
         {label}
-        {required && <span className="text-danger">*</span>}
-      </Label>
+        {required && <span className="text-text-error-primary">*</span>}
+      </FieldLabel>
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
   );
 }

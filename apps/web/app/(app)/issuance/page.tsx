@@ -1,25 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check,
-  Clock,
-  Eye,
-  IdCard,
-  PackageCheck,
-  Play,
-  Send,
-} from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+  RiCheckLine,
+  RiTimeLine,
+  RiEyeLine,
+  RiIdCardLine,
+  RiInboxArchiveLine,
+  RiPlayLine,
+  RiSendPlaneLine,
+} from "@remixicon/react";
+import { PageHeader, StatCard } from "@/components/shared/PageHeader";
 import { MarkReadyButton } from "@/components/shared/MarkReadyButton";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { Tabs, TabList, Tab, TabPanel } from "@/components/base/tabs/tabs";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/workspace/select";
+import { DateInput } from "@/components/workspace/date-input";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCompaniesQuery } from "@/hooks/api-hooks";
 import {
   type CredentialResponse,
@@ -41,6 +43,11 @@ import {
 import { toFrontendRequestType } from "@/lib/request-mapping";
 import { formatDate, formatDateTime } from "@/lib/constants";
 import { toast } from "@/hooks/use-toast";
+
+type IconComponent = ComponentType<{
+  className?: string;
+  "aria-hidden"?: boolean | "true" | "false";
+}>;
 
 interface IssuanceRow {
   request: RequestListItem;
@@ -185,173 +192,207 @@ export default function IssuancePage() {
     );
   };
 
+  const openRequest = (id: string) => router.push(`/requests/${id}`);
+  const openCredential = (cid: string) => router.push(`/issuance/${cid}`);
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Emisión de credenciales"
         description="Confección y entrega de solicitudes aprobadas"
       />
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-4 md:grid-cols-5">
-        <div>
-          <Label className="text-xs">N° solicitud</Label>
-          <Input
-            value={filters.requestNumber}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, requestNumber: e.target.value }))
-            }
-            placeholder="Ej. SGA-2026-0001"
-          />
-        </div>
-        <div>
-          <Label className="text-xs">Titular</Label>
-          <Input
-            value={filters.applicant}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, applicant: e.target.value }))
-            }
-            placeholder="Nombre del titular"
-          />
-        </div>
-        <div>
-          <Label className="text-xs">Empresa</Label>
-          <select
-            className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm"
-            value={filters.companyId}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, companyId: e.target.value }))
-            }
-          >
-            <option value="">Todas</option>
-            {companies.map((company) => (
-              <option key={company.id} value={company.id}>
-                {company.tradeName}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <Label className="text-xs">Tipo</Label>
-          <select
-            className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm"
-            value={filters.credentialType}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, credentialType: e.target.value }))
-            }
-          >
-            <option value="">Todos</option>
-            <option value="PERMANENT_CARD">Carné permanente</option>
-            <option value="TEMPORARY_PERSON_PASS">Pase temporal persona</option>
-            <option value="TEMPORARY_VEHICLE_PASS">Pase temporal vehículo</option>
-            <option value="TEMPORARY_EQUIPMENT_PASS">Pase temporal equipo</option>
-          </select>
-        </div>
-        <div>
-          <Label className="text-xs">Desde</Label>
-          <Input
-            type="date"
-            value={filters.dateFrom}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, dateFrom: e.target.value }))
-            }
-          />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Metric label="Pendientes" value={pending.length} icon={Clock} />
-        <Metric label="En confección" value={production.length} icon={IdCard} />
-        <Metric
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Pendientes"
+          value={pending.length}
+          icon={RiTimeLine}
+          tone="warning"
+        />
+        <StatCard
+          label="En confección"
+          value={production.length}
+          icon={RiIdCardLine}
+          tone="info"
+        />
+        <StatCard
           label="Listas para entrega"
           value={ready.length}
-          icon={PackageCheck}
+          icon={RiInboxArchiveLine}
+          tone="brand"
         />
-        <Metric label="Entregadas" value={delivered.length} icon={Check} />
+        <StatCard
+          label="Entregadas"
+          value={delivered.length}
+          icon={RiCheckLine}
+          tone="success"
+        />
       </div>
-      <Tabs defaultValue="pending">
-        <TabsList className="flex h-auto flex-wrap">
-          <TabsTrigger value="pending">
-            Pendientes ({pending.length})
-          </TabsTrigger>
-          <TabsTrigger value="production">
-            En confección ({production.length})
-          </TabsTrigger>
-          <TabsTrigger value="ready">Listas ({ready.length})</TabsTrigger>
-          <TabsTrigger value="delivered">
-            Entregadas ({delivered.length})
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="pending">
-          <IssuanceRows
-            rows={pending}
-            companies={companies}
-            empty="Sin solicitudes pendientes"
-            onView={(id) => router.push(`/requests/${id}`)}
-            onOpenCredential={(cid) => router.push(`/issuance/${cid}`)}
-            action={(row) =>
-              row.credential ? (
-                <CredentialTransition
-                  credential={row.credential}
-                  transition="start_production"
-                  label="Iniciar confección"
-                  icon={Play}
-                />
-              ) : (
-                <Button size="sm" onClick={() => handleIssue(row)}>
-                  <IdCard className="mr-2 h-4 w-4" />
-                  Crear credencial
+
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
+        <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Field>
+            <FieldLabel htmlFor="issuance-filter-number">N° solicitud</FieldLabel>
+            <Input
+              id="issuance-filter-number"
+              value={filters.requestNumber}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, requestNumber: e.target.value }))
+              }
+              placeholder="Ej. SGA-2026-0001"
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="issuance-filter-holder">Titular</FieldLabel>
+            <Input
+              id="issuance-filter-holder"
+              value={filters.applicant}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, applicant: e.target.value }))
+              }
+              placeholder="Nombre del titular"
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="issuance-filter-company">Empresa</FieldLabel>
+            <Select
+              id="issuance-filter-company"
+              value={filters.companyId}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, companyId: e.target.value }))
+              }
+            >
+              <option value="">Todas</option>
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.tradeName}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="issuance-filter-type">Tipo</FieldLabel>
+            <Select
+              id="issuance-filter-type"
+              value={filters.credentialType}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, credentialType: e.target.value }))
+              }
+            >
+              <option value="">Todos</option>
+              <option value="PERMANENT_CARD">Carné permanente</option>
+              <option value="TEMPORARY_PERSON_PASS">Pase temporal persona</option>
+              <option value="TEMPORARY_VEHICLE_PASS">Pase temporal vehículo</option>
+              <option value="TEMPORARY_EQUIPMENT_PASS">Pase temporal equipo</option>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="issuance-filter-from">Desde</FieldLabel>
+            <DateInput
+              id="issuance-filter-from"
+              type="date"
+              value={filters.dateFrom}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, dateFrom: e.target.value }))
+              }
+            />
+          </Field>
+        </div>
+
+        <Tabs defaultSelectedKey="pending" className="gap-0">
+          <div className="overflow-x-auto border-t border-separator-border px-4 pt-2">
+            <TabList aria-label="Etapas de emisión">
+              <Tab id="pending" count={pending.length}>
+                Pendientes
+              </Tab>
+              <Tab id="production" count={production.length}>
+                En confección
+              </Tab>
+              <Tab id="ready" count={ready.length}>
+                Listas
+              </Tab>
+              <Tab id="delivered" count={delivered.length}>
+                Entregadas
+              </Tab>
+            </TabList>
+          </div>
+          <TabPanel id="pending">
+            <IssuanceRows
+              rows={pending}
+              companies={companies}
+              empty="Sin solicitudes pendientes"
+              onView={openRequest}
+              onOpenCredential={openCredential}
+              action={(row) =>
+                row.credential ? (
+                  <CredentialTransition
+                    credential={row.credential}
+                    transition="start_production"
+                    label="Iniciar confección"
+                    icon={RiPlayLine}
+                  />
+                ) : (
+                  <Button
+                    size="small"
+                    leadingIcon={RiIdCardLine}
+                    onClick={() => handleIssue(row)}
+                  >
+                    Crear credencial
+                  </Button>
+                )
+              }
+            />
+          </TabPanel>
+          <TabPanel id="production">
+            <IssuanceRows
+              rows={production}
+              companies={companies}
+              empty="Sin credenciales en confección"
+              onView={openRequest}
+              onOpenCredential={openCredential}
+              action={(row) =>
+                row.credential && (
+                  <MarkReadyButton credentialId={row.credential.id} />
+                )
+              }
+            />
+          </TabPanel>
+          <TabPanel id="ready">
+            <IssuanceRows
+              rows={ready}
+              companies={companies}
+              empty="Sin credenciales listas"
+              onView={openRequest}
+              onOpenCredential={openCredential}
+              action={(row) => (
+                <Button
+                  size="small"
+                  leadingIcon={RiSendPlaneLine}
+                  onClick={() => {
+                    setDeliveryForm({
+                      name: "",
+                      identification: "",
+                      observations: "",
+                    });
+                    setDelivery(row);
+                  }}
+                >
+                  Registrar entrega
                 </Button>
-              )
-            }
-          />
-        </TabsContent>
-        <TabsContent value="production">
-          <IssuanceRows
-            rows={production}
-            companies={companies}
-            empty="Sin credenciales en confección"
-            onView={(id) => router.push(`/requests/${id}`)}
-            onOpenCredential={(cid) => router.push(`/issuance/${cid}`)}
-            action={(row) =>
-              row.credential && (
-                <MarkReadyButton credentialId={row.credential.id} />
-              )
-            }
-          />
-        </TabsContent>
-        <TabsContent value="ready">
-          <IssuanceRows
-            rows={ready}
-            companies={companies}
-            empty="Sin credenciales listas"
-            onView={(id) => router.push(`/requests/${id}`)}
-            onOpenCredential={(cid) => router.push(`/issuance/${cid}`)}
-            action={(row) => (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setDeliveryForm({
-                    name: "",
-                    identification: "",
-                    observations: "",
-                  });
-                  setDelivery(row);
-                }}
-              >
-                <Send className="mr-2 h-4 w-4" />
-                Registrar entrega
-              </Button>
-            )}
-          />
-        </TabsContent>
-        <TabsContent value="delivered">
-          <IssuanceRows
-            rows={delivered}
-            companies={companies}
-            empty="Sin credenciales entregadas"
-            onView={(id) => router.push(`/requests/${id}`)}
-            onOpenCredential={(cid) => router.push(`/issuance/${cid}`)}
-          />
-        </TabsContent>
-      </Tabs>
+              )}
+            />
+          </TabPanel>
+          <TabPanel id="delivered">
+            <IssuanceRows
+              rows={delivered}
+              companies={companies}
+              empty="Sin credenciales entregadas"
+              onView={openRequest}
+              onOpenCredential={openCredential}
+            />
+          </TabPanel>
+        </Tabs>
+      </section>
 
       <Dialog
         open={Boolean(delivery)}
@@ -361,10 +402,13 @@ export default function IssuancePage() {
           <DialogHeader>
             <DialogTitle>Registrar entrega</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Nombre de quien recibe</Label>
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel htmlFor="delivery-name">
+                Nombre de quien recibe
+              </FieldLabel>
               <Input
+                id="delivery-name"
                 value={deliveryForm.name}
                 onChange={(event) =>
                   setDeliveryForm((value) => ({
@@ -373,10 +417,13 @@ export default function IssuancePage() {
                   }))
                 }
               />
-            </div>
-            <div>
-              <Label>Identificación</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="delivery-identification">
+                Identificación
+              </FieldLabel>
               <Input
+                id="delivery-identification"
                 value={deliveryForm.identification}
                 onChange={(event) =>
                   setDeliveryForm((value) => ({
@@ -385,10 +432,13 @@ export default function IssuancePage() {
                   }))
                 }
               />
-            </div>
-            <div>
-              <Label>Observaciones</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="delivery-observations">
+                Observaciones
+              </FieldLabel>
               <Textarea
+                id="delivery-observations"
                 value={deliveryForm.observations}
                 onChange={(event) =>
                   setDeliveryForm((value) => ({
@@ -397,10 +447,10 @@ export default function IssuancePage() {
                   }))
                 }
               />
-            </div>
+            </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDelivery(null)}>
+            <Button variant="secondary" onClick={() => setDelivery(null)}>
               Cancelar
             </Button>
             <Button onClick={handleDelivery}>Registrar</Button>
@@ -415,17 +465,18 @@ function CredentialTransition({
   credential,
   transition,
   label,
-  icon: Icon,
+  icon,
 }: {
   credential: CredentialResponse;
   transition: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: IconComponent;
 }) {
   const mutation = useCredentialTransitionMutation(credential.id);
   return (
     <Button
-      size="sm"
+      size="small"
+      leadingIcon={icon}
       disabled={mutation.isPending}
       onClick={() =>
         mutation.mutate(
@@ -434,29 +485,8 @@ function CredentialTransition({
         )
       }
     >
-      <Icon className="mr-2 h-4 w-4" />
       {label}
     </Button>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-text-muted">{label}</span>
-        <Icon className="h-4 w-4 text-brand-600" />
-      </div>
-      <p className="mt-2 text-2xl font-semibold">{value}</p>
-    </div>
   );
 }
 
@@ -473,70 +503,72 @@ function IssuanceRows({
   empty: string;
   onView: (id: string) => void;
   onOpenCredential: (credentialId: string) => void;
-  action?: (row: IssuanceRow) => React.ReactNode;
+  action?: (row: IssuanceRow) => ReactNode;
 }) {
   if (!rows.length)
     return (
-      <div className="mt-4">
-        <EmptyState icon={IdCard} title={empty} />
+      <div className="p-4">
+        <EmptyState icon={RiIdCardLine} title={empty} />
       </div>
     );
   return (
-    <div className="mt-4 space-y-2">
+    <ul className="m-0 flex list-none flex-col divide-y divide-separator-border border-t border-separator-border p-0">
       {rows.map((row) => {
         const company = companies.find(
           (item) => item.id === row.request.companyId,
         );
         return (
-          <div
+          <li
             key={row.request.id}
-            className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
+            className="flex flex-col gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-background-secondary-hover sm:flex-row sm:items-center"
           >
             <RequestTypeBadge
               type={toFrontendRequestType(row.request.requestTypeCode)}
             />
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="text-body-medium text-text-primary">
                 {row.request.requestNumber ?? "Borrador"}
               </p>
-              <p className="truncate text-xs text-text-muted">
+              <p className="truncate text-body-2-regular text-text-tertiary">
                 {company?.tradeName ?? "—"}
               </p>
               {row.credential && (
-                <p className="mt-1 text-xs text-text-muted">
+                <p className="text-caption-1-medium text-text-tertiary tabular-nums">
                   {row.credential.credentialNumber} ·{" "}
                   {formatDateTime(row.credential.updatedAt)}
                 </p>
               )}
               {row.credential?.pickupScheduledAt && (
-                <p className="mt-0.5 text-xs font-medium text-brand-700">
+                <p className="text-caption-1-semibold text-accent-600">
                   Retiro: {formatDate(row.credential.pickupScheduledAt)} ·{" "}
                   {row.credential.pickupLocation ?? "Ventanilla 3"}
                 </p>
               )}
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onView(row.request.id)}
-            >
-              <Eye className="mr-2 h-4 w-4" />
-              Ver solicitud
-            </Button>
-            {row.credential && (
+            <div className="flex flex-wrap items-center gap-2">
               <Button
-                size="sm"
+                size="small"
                 variant="secondary"
-                onClick={() => onOpenCredential(row.credential!.id)}
+                leadingIcon={RiEyeLine}
+                onClick={() => onView(row.request.id)}
               >
-                <IdCard className="mr-2 h-4 w-4" />
-                Espacio de emisión
+                Ver solicitud
               </Button>
-            )}
-            {action?.(row)}
-          </div>
+              {row.credential && (
+                <Button
+                  size="small"
+                  variant="secondary"
+                  leadingIcon={RiIdCardLine}
+                  onClick={() => onOpenCredential(row.credential!.id)}
+                >
+                  Espacio de emisión
+                </Button>
+              )}
+              {action?.(row)}
+            </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

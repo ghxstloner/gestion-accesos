@@ -10,13 +10,11 @@ import {
   ReactFlow,
   ReactFlowProvider,
   addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
+  EdgeChangeset,
+  NodeChangeset,
   type Connection,
   type Edge,
-  type EdgeChange,
   type Node,
-  type NodeChange,
   type OnConnect,
   type OnEdgesChange,
   type OnNodesChange,
@@ -195,9 +193,14 @@ function EditorInner({ definitionId }: { definitionId: string }) {
 
   // ── Handlers RF ──
   const onNodesChange: OnNodesChange = useCallback(
-    (changes: NodeChange[]) => {
+    (changeset) => {
       if (readOnly) return;
-      setNodes((prev) => applyNodeChanges(changes, prev) as Node<WorkflowNodeData>[]);
+      // @xyflow/react 13 entrega un Changeset (no un array). Se copia a un
+      // array para aplicarlo dentro del updater de React de forma segura.
+      const changes = changeset.toArray();
+      setNodes(
+        (prev) => new NodeChangeset(changes).applyTo(prev) as Node<WorkflowNodeData>[],
+      );
       // Si se movió un nodo, marcamos dirty.
       if (changes.some((c) => c.type === "position")) setDirty(true);
       if (changes.some((c) => c.type === "remove")) setDirty(true);
@@ -206,9 +209,12 @@ function EditorInner({ definitionId }: { definitionId: string }) {
   );
 
   const onEdgesChange: OnEdgesChange = useCallback(
-    (changes: EdgeChange[]) => {
+    (changeset) => {
       if (readOnly) return;
-      setEdges((prev) => applyEdgeChanges(changes, prev) as Edge<WorkflowEdgeData>[]);
+      const changes = changeset.toArray();
+      setEdges(
+        (prev) => new EdgeChangeset(changes).applyTo(prev) as Edge<WorkflowEdgeData>[],
+      );
       if (changes.some((c) => c.type === "remove")) setDirty(true);
     },
     [readOnly],
@@ -430,7 +436,8 @@ function EditorInner({ definitionId }: { definitionId: string }) {
   // Caso: no hay draft – ofrecemos crear uno.
   if (!draftQuery.data && !creatingDraft) {
     return (
-      <div className="space-y-6">
+      <div className="flex flex-col gap-6">
+        <div className="overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
         <EditorToolbar
           title={defQuery.data.name}
           versionLabel="Sin borrador activo"
@@ -444,7 +451,8 @@ function EditorInner({ definitionId }: { definitionId: string }) {
           onSave={() => undefined}
           onPublish={() => undefined}
         />
-        <div className="mx-auto max-w-xl">
+        </div>
+        <div className="mx-auto w-full max-w-xl">
           <EmptyState
             icon={undefined}
             title="Aún no hay nada que editar"
@@ -457,7 +465,7 @@ function EditorInner({ definitionId }: { definitionId: string }) {
               canManage && (
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     onClick={async () => {
                       setCreatingDraft(true);
                       try {
@@ -514,7 +522,9 @@ function EditorInner({ definitionId }: { definitionId: string }) {
     : `Vista de la versión publicada`;
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface">
+    // Alto = viewport menos la cabecera sticky (≈64px + 12px de margen en lg)
+    // y el padding vertical del <main> (24px arriba/abajo).
+    <div className="flex h-[calc(100dvh-7rem)] min-h-[560px] flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs lg:h-[calc(100dvh-8.5rem)]">
       <EditorToolbar
         title={defQuery.data.name}
         versionLabel={versionLabel}
@@ -531,11 +541,13 @@ function EditorInner({ definitionId }: { definitionId: string }) {
       <div className="flex min-h-0 flex-1">
         {!readOnly && <NodePalette />}
         <div
-          className="relative flex-1"
+          className="relative min-w-0 flex-1 bg-background-secondary-default"
           onDrop={onDrop}
           onDragOver={onDragOver}
         >
           <ReactFlow
+            style={FLOW_THEME}
+            className="[&_.react-flow__edge-text]:text-caption-2-medium"
             nodes={nodes}
             edges={edges}
             nodeTypes={NODE_TYPES}
@@ -561,9 +573,16 @@ function EditorInner({ definitionId }: { definitionId: string }) {
             fitView
             proOptions={{ hideAttribution: true }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={18} size={1} />
-            <MiniMap pannable zoomable />
-            <Controls showInteractive={!readOnly} />
+            <Background variant={BackgroundVariant.Dots} gap={18} size={1.25} />
+            <MiniMap
+              pannable
+              zoomable
+              className="overflow-hidden rounded-2xl border border-border-button-default shadow-xs"
+            />
+            <Controls
+              showInteractive={!readOnly}
+              className="overflow-hidden rounded-xl border border-border-button-default shadow-xs [&_button]:size-8!"
+            />
           </ReactFlow>
         </div>
         <PropertyPanel
@@ -585,6 +604,39 @@ function EditorInner({ definitionId }: { definitionId: string }) {
     </div>
   );
 }
+
+/**
+ * Tema del lienzo React Flow con tokens BoardUI: fondo secundario con puntos,
+ * aristas neutras, acento al seleccionar/conectar y controles como superficies
+ * primarias. Las variables CSS de @xyflow siguen al modo oscuro vía tokens.
+ */
+const FLOW_THEME = {
+  "--xy-background-color": "var(--color-background-secondary-default)",
+  "--xy-background-pattern-dots-color": "var(--color-foreground-icon-quaternary)",
+  "--xy-edge-stroke": "var(--color-foreground-icon-tertiary)",
+  "--xy-edge-stroke-width": "1.5",
+  "--xy-edge-stroke-selected": "var(--color-accent-500)",
+  "--xy-connectionline-stroke": "var(--color-accent-500)",
+  "--xy-connectionline-stroke-width": "1.5",
+  "--xy-handle-background-color": "var(--color-background-primary-default)",
+  "--xy-handle-border-color": "var(--color-foreground-icon-tertiary)",
+  "--xy-edge-label-background-color": "var(--color-background-primary-default)",
+  "--xy-edge-label-color": "var(--color-text-secondary)",
+  "--xy-minimap-background-color": "var(--color-background-primary-default)",
+  "--xy-minimap-mask-background-color":
+    "color-mix(in srgb, var(--color-background-tertiary-default) 55%, transparent)",
+  "--xy-minimap-node-background-color": "var(--color-background-tertiary-default)",
+  "--xy-controls-button-background-color": "var(--color-background-primary-default)",
+  "--xy-controls-button-background-color-hover": "var(--color-background-primary-hover)",
+  "--xy-controls-button-color": "var(--color-foreground-icon-secondary)",
+  "--xy-controls-button-color-hover": "var(--color-text-primary)",
+  "--xy-controls-button-border-color": "var(--color-separator-border)",
+  "--xy-controls-box-shadow": "none",
+  "--xy-selection-background-color":
+    "color-mix(in srgb, var(--color-accent-500) 8%, transparent)",
+  "--xy-selection-border": "1px dashed var(--color-accent-500)",
+  "--xy-attribution-background-color": "transparent",
+} as React.CSSProperties;
 
 const RF_TYPE_BY_DOMAIN: Record<WorkflowNodeType, string> = {
   START: "workflowStart",

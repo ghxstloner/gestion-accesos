@@ -1,35 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  FileText,
-  Loader2,
-  Lock,
-  LogIn,
-  ShieldCheck,
-} from "lucide-react";
+  RiArrowRightLine,
+  RiEyeLine,
+  RiEyeOffLine,
+  RiFileTextLine,
+  RiLock2Line,
+} from "@remixicon/react";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button } from "@/components/base/buttons/button";
+import { LinkButton } from "@/components/base/buttons/link-button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Notification } from "@/components/base/notification/notification";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { fieldClassName } from "@/components/ui/input";
+import { Select } from "@/components/workspace/select";
+import { cx } from "@/utils/cx";
 import { useSgaStore } from "@/lib/store";
 import { toast } from "@/hooks/use-toast";
 import { useLoginMutation, buildCurrentUser } from "@/hooks/auth-hooks";
 
 type DocumentType = "NATIONAL_ID" | "PASSPORT" | "RESIDENCE_ID" | "OTHER";
 type FieldErrors = { documentNumber?: string; password?: string };
+
+/** Orden de entrada escalonada (clase .stagger-in en globals.css). */
+const enter = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export function LoginForm() {
   const router = useRouter();
@@ -140,178 +138,137 @@ export function LoginForm() {
   const loading = loginMutation.isPending;
 
   return (
-    <div className="animate-fade-in w-full">
-      <div className="mb-8 space-y-3">
-        <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.18em] text-brand-700">
-          <span className="h-px w-7 bg-brand-500" />
-          Portal seguro
-        </span>
-        <h1 className="font-display text-[38px] leading-none text-brand-950 sm:text-[44px]">
+    <div className="flex flex-col gap-7">
+      <div className="stagger-in flex flex-col items-center gap-1.5 text-center" style={enter(1)}>
+        <h1 className="m-0 text-title-1-semibold tracking-[-0.03em] text-text-primary">
           Bienvenido de nuevo
         </h1>
-        <p className="text-sm leading-relaxed text-text-secondary">
-          Ingresa tu tipo y número de documento para acceder al sistema.
+        <p className="max-w-xs text-body-regular text-text-secondary">
+          Ingresa con tu documento para acceder al Sistema de Gestión de Accesos.
         </p>
       </div>
 
-      <form noValidate onSubmit={handleSubmit} className="space-y-5">
-        {/* Tipo y Número de Documento */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="space-y-1.5 sm:col-span-1">
-            <Label htmlFor="documentType" className="text-sm font-semibold text-text-primary">
-              Tipo
-            </Label>
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="stagger-in grid gap-4 sm:grid-cols-[132px_1fr]" style={enter(2)}>
+          <Field>
+            <FieldLabel htmlFor="documentType">Tipo</FieldLabel>
             <Select
+              id="documentType"
+              aria-label="Tipo de documento"
               value={documentType}
-              onValueChange={(val) => setDocumentType(val as DocumentType)}
+              onChange={(e) => setDocumentType(e.target.value as DocumentType)}
+              className="[&_button]:h-12 [&_button]:rounded-xl"
             >
-              <SelectTrigger id="documentType" className="h-12 rounded-xl border-border bg-surface-muted">
-                <SelectValue placeholder="Tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="NATIONAL_ID">Cédula</SelectItem>
-                <SelectItem value="PASSPORT">Pasaporte</SelectItem>
-                <SelectItem value="RESIDENCE_ID">Carné de Residencia</SelectItem>
-                <SelectItem value="OTHER">Otro</SelectItem>
-              </SelectContent>
+              <option value="NATIONAL_ID">Cédula</option>
+              <option value="PASSPORT">Pasaporte</option>
+              <option value="RESIDENCE_ID">Carné de residencia</option>
+              <option value="OTHER">Otro</option>
             </Select>
-          </div>
+          </Field>
 
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="documentNumber" className="text-sm font-semibold text-text-primary">
-              Número de documento
-            </Label>
-            <div className="relative">
-              <FileText
-                className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-muted"
-                aria-hidden="true"
+          <Field data-invalid={docInvalid}>
+            <FieldLabel htmlFor="documentNumber">Número de documento</FieldLabel>
+            <div className="group relative">
+              <RiFileTextLine
+                className="pointer-events-none absolute start-3.5 top-1/2 size-4.5 -translate-y-1/2 text-foreground-icon-tertiary transition-colors duration-200 group-focus-within:text-accent-500"
+                aria-hidden
               />
-              <Input
+              <input
                 id="documentNumber"
                 name="documentNumber"
                 type="text"
-                placeholder="Ej. 8-123-456 o 5849827"
+                autoComplete="username"
+                placeholder="Ej. 8-123-456"
                 value={documentNumber}
                 onChange={(e) => handleDocumentNumberChange(e.target.value)}
                 aria-invalid={docInvalid}
                 aria-describedby={docInvalid ? "doc-error" : undefined}
-                className="h-12 rounded-xl border-border bg-surface-muted pl-11 pr-3 text-[15px] text-text-primary shadow-none aria-[invalid=true]:border-danger"
+                className={cx(fieldClassName, "sga-field h-12 rounded-xl ps-10")}
               />
             </div>
-            {docInvalid && (
-              <p id="doc-error" role="alert" className="flex items-center gap-1.5 text-xs font-medium text-danger">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {fieldErrors.documentNumber}
-              </p>
-            )}
-          </div>
+            {docInvalid && <FieldError id="doc-error">{fieldErrors.documentNumber}</FieldError>}
+          </Field>
         </div>
 
-        {/* Contraseña */}
-        <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-sm font-semibold text-text-primary">
-            Contraseña
-          </Label>
-          <div className="relative">
-            <Lock
-              className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-muted"
-              aria-hidden="true"
+        <Field data-invalid={passwordInvalid} className="stagger-in" style={enter(3)}>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+            <LinkButton size="xs" onClick={handleForgotPassword}>
+              ¿Olvidaste tu contraseña?
+            </LinkButton>
+          </div>
+          <div className="group relative">
+            <RiLock2Line
+              className="pointer-events-none absolute start-3.5 top-1/2 size-4.5 -translate-y-1/2 text-foreground-icon-tertiary transition-colors duration-200 group-focus-within:text-accent-500"
+              aria-hidden
             />
-            <Input
+            <input
               id="password"
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="Ingresa tu contraseña"
+              placeholder="••••••••"
               value={password}
               onChange={(e) => handlePasswordChange(e.target.value)}
               aria-invalid={passwordInvalid}
               aria-describedby={passwordInvalid ? "password-error" : undefined}
-              className="h-12 rounded-xl border-border bg-surface-muted pl-11 pr-12 text-[15px] text-text-primary shadow-none aria-[invalid=true]:border-danger"
+              className={cx(fieldClassName, "sga-field h-12 rounded-xl ps-10 pe-11")}
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
               aria-pressed={showPassword}
-              className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="absolute end-2 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-foreground-icon-secondary outline-none transition-[background-color,transform] duration-200 hover:bg-background-secondary-hover active:scale-90 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
             >
               {showPassword ? (
-                <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
+                <RiEyeOffLine className="size-4.5" aria-hidden />
               ) : (
-                <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
+                <RiEyeLine className="size-4.5" aria-hidden />
               )}
             </button>
           </div>
           {passwordInvalid && (
-            <p id="password-error" role="alert" className="flex items-center gap-1.5 text-xs font-medium text-danger">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {fieldErrors.password}
-            </p>
+            <FieldError id="password-error">{fieldErrors.password}</FieldError>
           )}
+        </Field>
+
+        <div className="stagger-in" style={enter(4)}>
+          <Checkbox isSelected={rememberMe} onChange={setRememberMe}>
+            Recordarme
+          </Checkbox>
         </div>
 
-        {/* Recordarme / Recuperar contraseña */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="remember"
-              checked={rememberMe}
-              onCheckedChange={(v) => setRememberMe(v === true)}
-              className="h-[18px] w-[18px] rounded-[5px] border-border-strong data-[state=checked]:border-brand-600 data-[state=checked]:bg-brand-600"
-            />
-            <Label htmlFor="remember" className="cursor-pointer py-1 text-sm text-text-secondary">
-              Recordarme
-            </Label>
-          </div>
-          <button
-            type="button"
-            onClick={handleForgotPassword}
-            className="rounded text-sm font-medium text-brand-700 underline-offset-4 transition-colors hover:text-brand-800 hover:underline focus-visible:outline-none focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
-            ¿Olvidaste tu contraseña?
-          </button>
-        </div>
-
-        {/* Error general */}
-        <div aria-live="assertive" className="min-h-0">
+        <div aria-live="assertive">
           {formError && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{formError}</span>
-            </div>
+            <Notification
+              role="alert"
+              status="error"
+              dismissible={false}
+              title="No se pudo iniciar sesión"
+              description={formError}
+              className="w-full max-w-none"
+            />
           )}
         </div>
 
-        {/* Botón principal */}
         <Button
           type="submit"
+          className="stagger-in h-12 w-full rounded-xl text-body-semibold"
+          style={enter(5)}
           disabled={loading}
-          className="h-12 w-full gap-2 rounded-xl bg-brand-600 text-[15px] font-semibold text-white shadow-lg shadow-brand-600/20 transition-all hover:-translate-y-0.5 hover:bg-brand-600 hover:brightness-95 focus-visible:ring-brand-600 disabled:cursor-not-allowed disabled:opacity-70"
+          trailingIcon={loading ? undefined : RiArrowRightLine}
         >
-          {loading ? (
-            <>
-              <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden="true" />
-              <span>Iniciando sesión…</span>
-            </>
-          ) : (
-            <>
-              <LogIn className="h-[18px] w-[18px]" aria-hidden="true" />
-              <span>Iniciar sesión</span>
-            </>
-          )}
+          {loading ? "Validando acceso…" : "Iniciar sesión"}
         </Button>
       </form>
 
-      <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50/70 px-3.5 py-3">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
-        <div className="space-y-0.5">
-          <p className="text-xs font-medium text-text-primary">Acceso restringido a personal autorizado.</p>
-          <p className="text-xs leading-relaxed text-text-secondary">
-            Las actividades realizadas en el sistema quedan registradas para auditoría de seguridad.
-          </p>
-        </div>
-      </div>
+      <p
+        className="stagger-in border-t border-separator-border pt-5 text-center text-body-2-regular text-text-tertiary"
+        style={enter(6)}
+      >
+        ¿Necesitas acceso? Solicítalo al administrador de tu empresa.
+      </p>
     </div>
   );
 }

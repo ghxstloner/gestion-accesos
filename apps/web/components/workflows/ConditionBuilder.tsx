@@ -1,9 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import {
+  RiAddLine as Plus,
+  RiDeleteBin6Line as Trash2,
+} from "@remixicon/react";
+import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -16,6 +20,23 @@ import {
   type AtomicConditionOperator,
   type ConditionExpression,
 } from "@/lib/workflow-types";
+
+/** Botón compacto para quitar un sub-nodo de la condición. */
+function RemoveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="ghost"
+      className="size-7 text-text-error-primary hover:text-text-error-primary"
+      onClick={onClick}
+      aria-label="Quitar"
+      title="Quitar"
+    >
+      <Trash2 className="size-4" aria-hidden />
+    </Button>
+  );
+}
 
 const OPERATOR_OPTIONS: { value: AtomicConditionOperator; label: string }[] = [
   { value: "EQUALS", label: "es igual a" },
@@ -89,25 +110,31 @@ function AtomicNode({
       : JSON.stringify(value.value ?? "");
 
   return (
-    <div className="rounded-lg border border-border bg-white p-3 shadow-sm">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div>
-          <Label className="text-xs">Campo</Label>
+    <div className="flex flex-col gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3 shadow-xs">
+      <div className="flex items-center justify-between gap-2">
+        <Chip variant="caption" color="soft">
+          Condición
+        </Chip>
+        {onRemove && <RemoveButton onClick={onRemove} />}
+      </div>
+      <div className="grid grid-cols-1 gap-3">
+        <Field>
+          <FieldLabel>Campo</FieldLabel>
           <Input
             value={value.field}
             onChange={(e) =>
               onChange({ ...value, field: e.target.value })
             }
             placeholder="ej: request.priority"
-            className="font-mono text-xs"
+            className="font-mono"
           />
-          <p className="mt-1 text-[10px] text-text-muted">
+          <FieldDescription>
             Prefijos válidos:{" "}
             {[...CONDITION_FIELD_PREFIXES].map((p) => p.replace(".", "")).join(", ")}
-          </p>
-        </div>
-        <div>
-          <Label className="text-xs">Operador</Label>
+          </FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel>Operador</FieldLabel>
           <Select
             value={op}
             onValueChange={(v) =>
@@ -125,18 +152,15 @@ function AtomicNode({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
         {needsValue && (
-          <div className="sm:col-span-2">
-            <Label className="text-xs">
+          <Field>
+            <FieldLabel>
               Valor
               {isCollection && (
-                <span className="font-normal text-text-muted">
-                  {" "}
-                  (separa por comas)
-                </span>
+                <span className="text-text-tertiary">(separa por comas)</span>
               )}
-            </Label>
+            </FieldLabel>
             <Input
               value={valueAsString}
               onChange={(e) => {
@@ -157,17 +181,9 @@ function AtomicNode({
                 }
               }}
             />
-          </div>
+          </Field>
         )}
       </div>
-      {onRemove && (
-        <div className="mt-2 text-right">
-          <Button size="sm" variant="destructive" onClick={onRemove}>
-            <Trash2 className="h-3 w-3" />
-            Quitar
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
@@ -182,14 +198,12 @@ function NotNode({
   onRemove?: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs font-bold uppercase text-amber-700">NOT</p>
-        {onRemove && (
-          <Button size="sm" variant="destructive" onClick={onRemove}>
-            Quitar
-          </Button>
-        )}
+    <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border-button-hover bg-background-secondary-default p-3">
+      <div className="flex items-center justify-between gap-2">
+        <Chip variant="caption" color="yellow">
+          NOT
+        </Chip>
+        {onRemove && <RemoveButton onClick={onRemove} />}
       </div>
       <ConditionBuilder
         value={value.condition}
@@ -258,8 +272,8 @@ function CombinatorNode({
     onChange({ ...value, conditions: copy });
   }
   return (
-    <div className="rounded-lg border border-brand-200 bg-brand-50 p-3">
-      <div className="mb-2 flex items-center justify-between">
+    <div className="flex flex-col gap-3 rounded-2xl border border-border-button-default bg-background-secondary-default p-3">
+      <div className="flex items-center justify-between gap-2">
         <Select
           value={value.op}
           onValueChange={(v) =>
@@ -269,7 +283,7 @@ function CombinatorNode({
             })
           }
         >
-          <SelectTrigger className="h-7 w-20">
+          <SelectTrigger className="h-8 w-24">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -277,13 +291,9 @@ function CombinatorNode({
             <SelectItem value="OR">OR</SelectItem>
           </SelectContent>
         </Select>
-        {onRemove && (
-          <Button size="sm" variant="destructive" onClick={onRemove}>
-            Quitar
-          </Button>
-        )}
+        {onRemove && <RemoveButton onClick={onRemove} />}
       </div>
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         {items.map((c, i) => (
           <ConditionBuilder
             key={i}
@@ -293,21 +303,21 @@ function CombinatorNode({
           />
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={addAtomic}>
-          <Plus className="h-3 w-3" />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={addAtomic}>
+          <Plus className="size-4" aria-hidden />
           Condición
         </Button>
-        <Button size="sm" variant="outline" onClick={() => addCombinator("AND")}>
-          <Plus className="h-3 w-3" />
+        <Button type="button" size="sm" variant="outline" onClick={() => addCombinator("AND")}>
+          <Plus className="size-4" aria-hidden />
           AND
         </Button>
-        <Button size="sm" variant="outline" onClick={() => addCombinator("OR")}>
-          <Plus className="h-3 w-3" />
+        <Button type="button" size="sm" variant="outline" onClick={() => addCombinator("OR")}>
+          <Plus className="size-4" aria-hidden />
           OR
         </Button>
-        <Button size="sm" variant="outline" onClick={addNot}>
-          <Plus className="h-3 w-3" />
+        <Button type="button" size="sm" variant="outline" onClick={addNot}>
+          <Plus className="size-4" aria-hidden />
           NOT
         </Button>
       </div>

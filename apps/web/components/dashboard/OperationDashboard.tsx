@@ -2,15 +2,21 @@
 
 import Link from "next/link";
 import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  IdCard,
-  Lock,
-  RotateCcw,
-} from "lucide-react";
+  RiAlarmWarningLine,
+  RiArrowGoBackLine,
+  RiArrowRightUpLine,
+  RiCheckboxCircleLine,
+  RiErrorWarningLine,
+  RiFileList3Line,
+  RiHistoryLine,
+  RiIdCardLine,
+  RiLockLine,
+  RiRefreshLine,
+  RiTimeLine,
+  RiTimerLine,
+} from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import {
   PageHeader,
   StatCard,
@@ -18,7 +24,6 @@ import {
 } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
-import { Badge } from "@/components/shared/StatusBadge";
 import { formatDateTime } from "@/lib/constants";
 import { useDashboardSummaryQuery, useUsersQuery } from "@/hooks/api-hooks";
 import { auditActionLabel, userDisplayName } from "@/lib/audit-labels";
@@ -60,20 +65,16 @@ export function OperationDashboard({
   if (isLoading) return <PageSkeleton variant="dashboard" />;
   if (isError || !data) {
     return (
-      <div className="space-y-6">
+      <div className="flex flex-col gap-6">
         <PageHeader title={title} description={description} actions={actions} />
         <EmptyState
-          icon={AlertCircle}
+          icon={RiErrorWarningLine}
           title="No se pudo cargar el dashboard"
           description="Reintente en unos segundos."
           action={
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="text-sm font-semibold text-brand-600"
-            >
+            <Button variant="secondary" leadingIcon={RiRefreshLine} onClick={() => refetch()}>
               Reintentar
-            </button>
+            </Button>
           }
         />
       </div>
@@ -90,110 +91,132 @@ export function OperationDashboard({
     data.overdueSlaTasks === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={title}
         description={description}
         actions={
-          <div className="flex items-center gap-3">
+          <>
             <ScopeBadge scope={data.scope} />
             {actions}
-          </div>
+          </>
         }
       />
 
       {empty && (
         <EmptyState
-          icon={CheckCircle2}
+          icon={RiCheckboxCircleLine}
           title="Sin pendientes operativos"
           description="No hay solicitudes, emisiones, custodia, alertas ni tareas atrasadas en su scope."
         />
       )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="Solicitudes pendientes"
+          index={0}
           value={data.pendingRequests}
-          icon={ClipboardList}
+          icon={RiFileList3Line}
           tone="warning"
+          caption="En revisión documental o pendientes de aprobación"
         />
         <StatCard
           label="Credenciales en emisión"
+          index={1}
           value={data.pendingIssuance}
-          icon={IdCard}
+          icon={RiIdCardLine}
           tone="brand"
+          caption="En confección o listas para entrega"
         />
         <StatCard
           label={`Vencen en ${data.nearExpiryDays} días`}
+          index={2}
           value={data.nearExpiryCredentials}
-          icon={Clock}
+          icon={RiTimeLine}
           tone="info"
+          caption="Credenciales vigentes próximas a vencer"
         />
         <StatCard
           label="Custodia atrasada"
+          index={3}
           value={data.overdueCustody}
-          icon={RotateCcw}
+          icon={RiArrowGoBackLine}
           tone="danger"
+          caption="Carnés con devolución fuera de plazo"
         />
         <StatCard
           label="Tareas SLA atrasadas"
+          index={4}
           value={data.overdueSlaTasks}
-          icon={Clock}
+          icon={RiTimerLine}
           tone="danger"
+          caption="Tareas del flujo fuera del tiempo comprometido"
         />
         <StatCard
           label="Alertas críticas abiertas"
+          index={5}
           value={data.criticalAlerts}
-          icon={AlertCircle}
+          icon={RiAlarmWarningLine}
           tone={data.criticalAlerts > 0 ? "danger" : "success"}
+          caption={
+            data.criticalAlerts > 0
+              ? "Requieren atención inmediata"
+              : "Sin alertas críticas pendientes"
+          }
         />
       </div>
 
       <DetailSection title="Actividad operativa reciente">
         {data.recentActivity.length === 0 ? (
-          <EmptyState icon={RotateCcw} title="Sin actividad reciente" />
+          <EmptyState icon={RiHistoryLine} title="Sin actividad reciente" />
         ) : (
-          <div className="space-y-1">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {data.recentActivity.map((a) => (
-              <Link
-                key={a.id}
-                href={`/audit?aggregateType=${encodeURIComponent(
-                  a.aggregateType,
-                )}&aggregateId=${encodeURIComponent(a.aggregateId ?? "")}`}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-muted"
-              >
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm text-text-primary">
-                    <span className="font-medium">
+              <li key={a.id}>
+                <Link
+                  href={`/audit?aggregateType=${encodeURIComponent(
+                    a.aggregateType,
+                  )}&aggregateId=${encodeURIComponent(a.aggregateId ?? "")}`}
+                  className="row-hover group flex items-center gap-3 rounded-2xl bg-background-secondary-default px-4 py-3 outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                >
+                  <span className="sga-icon-pop flex size-8 shrink-0 items-center justify-center rounded-full bg-background-primary-default text-accent-600 shadow-xs dark:text-accent-400">
+                    <RiHistoryLine className="size-4" aria-hidden />
+                  </span>
+                  <p className="min-w-0 flex-1 truncate text-body-regular text-text-secondary">
+                    <span className="text-body-medium text-text-primary">
                       {userDisplayName(users, a.actorUserId)}
                     </span>{" "}
                     {auditActionLabel(a.action)}
                   </p>
-                </div>
-                <span className="text-xs text-text-muted">
-                  {formatDateTime(a.occurredAt)}
-                </span>
-              </Link>
+                  <span className="shrink-0 text-body-2-regular text-text-tertiary tabular-nums">
+                    {formatDateTime(a.occurredAt)}
+                  </span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </DetailSection>
 
       {quickAccess && quickAccess.length > 0 && (
         <DetailSection title="Accesos rápidos">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
             {quickAccess.map((q) => (
-              <Link key={q.href} href={q.href}>
-                <div className="flex items-center gap-2 rounded-lg border border-border p-3 hover:border-brand-300 hover:bg-brand-50">
-                  <q.icon className="h-4 w-4 text-brand-600" />
-                  <span className="text-sm font-medium text-text-primary">
-                    {q.label}
-                  </span>
-                  <ArrowRight className="ml-auto h-3.5 w-3.5 text-text-disabled" />
-                </div>
+              <Link
+                key={q.href}
+                href={q.href}
+                className="card-lift group flex items-center gap-3 rounded-2xl border border-border-button-default bg-background-primary-default p-3 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              >
+                <span className="sga-icon-pop flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-b from-accent-400 to-accent-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_6px_14px_-6px_var(--color-accent-500)]">
+                  <q.icon className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-body-medium text-text-primary">
+                  {q.label}
+                </span>
+                <RiArrowRightUpLine
+                  className="size-4 shrink-0 text-foreground-icon-tertiary transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground-icon-primary"
+                  aria-hidden
+                />
               </Link>
             ))}
           </div>
@@ -201,8 +224,8 @@ export function OperationDashboard({
       )}
 
       {!isGlobal && (
-        <p className="text-xs text-muted-foreground">
-          <Lock className="mr-1 inline h-3 w-3" />
+        <p className="flex items-center gap-1.5 text-body-2-regular text-text-tertiary">
+          <RiLockLine className="size-3.5 shrink-0" aria-hidden />
           Los datos están acotados a su empresa por el backend.
         </p>
       )}
@@ -215,8 +238,8 @@ export function OperationDashboard({
  * by `/dashboard/summary`. Used to make auth-scoping transparent in the UI.
  */
 export function ScopeBadge({ scope }: { scope: "GLOBAL" | "COMPANY" | "OWN" }) {
-  const tone =
-    scope === "GLOBAL" ? "info" : scope === "COMPANY" ? "brand" : "neutral";
+  const color: ChipColor =
+    scope === "GLOBAL" ? "blue" : scope === "COMPANY" ? "purple" : "neutral";
   const label =
     scope === "GLOBAL"
       ? "Scope: Global"
@@ -224,8 +247,8 @@ export function ScopeBadge({ scope }: { scope: "GLOBAL" | "COMPANY" | "OWN" }) {
         ? "Scope: Empresa"
         : "Scope: Personal";
   return (
-    <Badge tone={tone} className="hidden sm:inline-flex">
+    <Chip variant="caption" color={color} className="hidden sm:inline-flex">
       {label}
-    </Badge>
+    </Chip>
   );
 }

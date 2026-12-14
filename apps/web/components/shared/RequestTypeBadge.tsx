@@ -1,29 +1,40 @@
 'use client';
 
-import { IdCard, User, Car, Wrench } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { RiCarLine, RiIdCardLine, RiToolsLine, RiUserLine } from '@remixicon/react';
+import { Chip, type ChipColor } from '@/components/base/badges/chip';
 import { REQUEST_TYPE_META } from '@/lib/constants';
 import type { RequestType } from '@/lib/types';
-import { cn } from '@/lib/utils';
+import { cx } from '@/utils/cx';
 
-const icons: Record<string, React.ComponentType<{ className?: string }>> = {
-  'id-card': IdCard,
-  user: User,
-  car: Car,
-  wrench: Wrench,
+type IconComponent = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+
+const icons: Record<string, IconComponent> = {
+  'id-card': RiIdCardLine,
+  user: RiUserLine,
+  car: RiCarLine,
+  wrench: RiToolsLine,
+};
+
+const TYPE_COLOR: Record<RequestType, ChipColor> = {
+  CARNE_PERMANENTE: 'blue',
+  PERMISO_PERSONA: 'purple',
+  PERMISO_VEHICULO: 'cyan',
+  PERMISO_HERRAMIENTA: 'orange',
 };
 
 export function RequestTypeBadge({ type, className }: { type: RequestType; className?: string }) {
   const meta = REQUEST_TYPE_META[type];
-  const Icon = icons[meta.icon] ?? User;
+  const Icon = (meta && icons[meta.icon]) ?? RiUserLine;
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 whitespace-nowrap',
-        className
-      )}
+    <Chip
+      variant="caption"
+      color={TYPE_COLOR[type] ?? 'neutral'}
+      title={meta?.label}
+      className={cx('gap-1', className)}
     >
-      <Icon className="h-3.5 w-3.5" />
-      {meta.short}
-    </span>
+      <Icon className="size-3.5 shrink-0" aria-hidden />
+      {meta?.short ?? type}
+    </Chip>
   );
 }

@@ -3,7 +3,11 @@
 import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 
-import { cn } from '@/lib/utils';
+import { clsx, type ClassValue } from 'clsx';
+
+import { cx as merge } from '@/utils/cx';
+
+const cx = (...inputs: ClassValue[]) => merge(clsx(inputs));
 
 const THEMES = { light: '', dark: '.dark' } as const;
 
@@ -48,8 +52,8 @@ const ChartContainer = React.forwardRef<
       <div
         data-chart={chartId}
         ref={ref}
-        className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none",
+        className={cx(
+          "flex aspect-video justify-center text-caption-1-medium [&_.recharts-cartesian-axis-tick_text]:fill-text-tertiary [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-separator-border [&_.recharts-curve.recharts-tooltip-cursor]:stroke-separator-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-separator-border [&_.recharts-radial-bar-background-sector]:fill-background-secondary-default [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-background-secondary-default [&_.recharts-reference-line_[stroke='#ccc']]:stroke-separator-border [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none",
           className
         )}
         {...props}
@@ -166,13 +170,13 @@ const ChartTooltipContent = React.forwardRef<
 
       if (labelFormatter) {
         return (
-          <div className={cn('font-medium', labelClassName)}>
+          <div className={cx('font-medium', labelClassName)}>
             {labelFormatter(value, payload)}
           </div>
         );
       }
       if (!value) return null;
-      return <div className={cn('font-medium', labelClassName)}>{value}</div>;
+      return <div className={cx('font-medium', labelClassName)}>{value}</div>;
     }, [
       label,
       labelFormatter,
@@ -190,8 +194,8 @@ const ChartTooltipContent = React.forwardRef<
     return (
       <div
         ref={ref}
-        className={cn(
-          'grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl',
+        className={cx(
+          'grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-caption-1-medium text-text-primary shadow-dropdown',
           className
         )}
       >
@@ -205,8 +209,8 @@ const ChartTooltipContent = React.forwardRef<
             return (
               <div
                 key={String(item.dataKey)}
-                className={cn(
-                  'flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground',
+                className={cx(
+                  'flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-foreground-icon-tertiary',
                   indicator === 'dot' && 'items-center'
                 )}
               >
@@ -225,8 +229,8 @@ const ChartTooltipContent = React.forwardRef<
                     ) : (
                       !hideIndicator && (
                         <div
-                          className={cn(
-                            'shrink-0 rounded-[2px] border-[--color-border] bg-[--color-bg]',
+                          className={cx(
+                            'shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)',
                             {
                               'h-2.5 w-2.5': indicator === 'dot',
                               'w-1': indicator === 'line',
@@ -245,19 +249,19 @@ const ChartTooltipContent = React.forwardRef<
                       )
                     )}
                     <div
-                      className={cn(
+                      className={cx(
                         'flex flex-1 justify-between leading-none',
                         nestLabel ? 'items-end' : 'items-center'
                       )}
                     >
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
-                        <span className="text-muted-foreground">
+                        <span className="text-text-secondary">
                           {itemConfig?.label || item.name}
                         </span>
                       </div>
                       {item.value !== undefined && item.value !== null && (
-                        <span className="font-mono font-medium tabular-nums text-foreground">
+                        <span className="font-mono font-medium tabular-nums text-text-primary">
                           {typeof item.value === 'number'
                             ? item.value.toLocaleString()
                             : String(item.value)}
@@ -304,7 +308,7 @@ const ChartLegendContent = React.forwardRef<
     return (
       <div
         ref={ref}
-        className={cn(
+        className={cx(
           'flex items-center justify-center gap-4',
           verticalAlign === 'top' ? 'pb-3' : 'pt-3',
           className
@@ -317,8 +321,8 @@ const ChartLegendContent = React.forwardRef<
           return (
             <div
               key={`${item.value}-${index}`}
-              className={cn(
-                'flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground'
+              className={cx(
+                'flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-foreground-icon-tertiary'
               )}
             >
               {itemConfig?.icon && !hideIcon ? (

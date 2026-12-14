@@ -1,13 +1,15 @@
 'use client';
 
-import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { RiCheckLine } from '@remixicon/react';
+import { ProgressTrack } from '@/components/base/progress/progress';
+import { cx } from '@/utils/cx';
 
 export interface Step {
   id: number;
   label: string;
 }
 
+/** Wizard progress: BoardUI progress rail + numbered step pills. */
 export function Stepper({
   steps,
   current,
@@ -19,70 +21,69 @@ export function Stepper({
   onStepClick?: (id: number) => void;
   className?: string;
 }) {
+  const percentage = steps.length ? (current / steps.length) * 100 : 0;
+  const currentLabel = steps.find((s) => s.id === current)?.label;
+
   return (
     <>
-      {/* Desktop horizontal stepper */}
-      <div className={cn('hidden md:block', className)}>
-        <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-border">
-          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(current / steps.length) * 100}%` }} />
-        </div>
-        <div className="grid grid-cols-4 gap-2 xl:grid-cols-8">
+      {/* Desktop */}
+      <nav aria-label="Progreso del formulario" className={cx('hidden flex-col gap-4 md:flex', className)}>
+        <ProgressTrack percentage={percentage} size="sm" />
+        <ol className="m-0 grid list-none grid-cols-4 gap-2 p-0 xl:grid-cols-8">
           {steps.map((step) => {
             const done = step.id < current;
             const active = step.id === current;
+            const locked = step.id > current;
             return (
-              <div key={step.id} className="min-w-0">
+              <li key={step.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => onStepClick?.(step.id)}
-                  disabled={step.id > current}
-                  className={cn(
-                    'group flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-left',
-                    step.id <= current && 'cursor-pointer',
-                    step.id > current && 'cursor-not-allowed opacity-60'
+                  disabled={locked}
+                  aria-current={active ? 'step' : undefined}
+                  className={cx(
+                    'group flex w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-start outline-none transition-colors duration-150',
+                    'focus-visible:ring-2 focus-visible:ring-border-focus-ring',
+                    !locked && 'cursor-pointer hover:bg-background-secondary-hover',
+                    locked && 'cursor-not-allowed',
                   )}
                 >
                   <span
-                    className={cn(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors',
-                      done && 'border-brand-600 bg-brand-600 text-white',
-                      active && 'border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-200',
-                      !done && !active && 'border-border bg-surface text-text-muted'
+                    className={cx(
+                      'flex size-7 shrink-0 items-center justify-center rounded-full text-caption-1-semibold tabular-nums transition-colors',
+                      done && 'bg-accent-500 text-text-white',
+                      active && 'bg-background-primary-default text-accent-500 ring-2 ring-accent-500 ring-inset',
+                      locked && 'border border-border-button-default bg-background-secondary-default text-text-tertiary',
                     )}
                   >
-                    {done ? <Check className="h-3.5 w-3.5" /> : step.id}
+                    {done ? <RiCheckLine className="size-4" aria-hidden /> : step.id}
                   </span>
                   <span
-                    className={cn(
-                      'min-w-0 text-[11px] font-semibold leading-tight',
-                      active ? 'text-text-primary' : 'text-text-muted'
+                    className={cx(
+                      'min-w-0 text-caption-1-semibold',
+                      active ? 'text-text-primary' : done ? 'text-text-secondary' : 'text-text-tertiary',
                     )}
                   >
                     {step.label}
                   </span>
                 </button>
-              </div>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ol>
+      </nav>
 
-      {/* Mobile compact stepper */}
-      <div className={cn('md:hidden', className)}>
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-text-primary">
+      {/* Mobile */}
+      <div className={cx('flex flex-col gap-2 md:hidden', className)}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-body-medium text-text-primary">
             Paso {current} de {steps.length}
           </span>
-          <span className="text-xs text-text-muted">
-            {steps.find((s) => s.id === current)?.label}
-          </span>
+          {currentLabel && (
+            <span className="truncate text-body-2-regular text-text-tertiary">{currentLabel}</span>
+          )}
         </div>
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
-          <div
-            className="h-full rounded-full bg-brand-600 transition-all"
-            style={{ width: `${(current / steps.length) * 100}%` }}
-          />
-        </div>
+        <ProgressTrack percentage={percentage} size="sm" />
       </div>
     </>
   );

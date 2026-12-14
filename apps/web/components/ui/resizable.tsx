@@ -1,6 +1,8 @@
 'use client';
 
-import { GripVertical } from 'lucide-react';
+import {
+  RiDraggable as GripVertical,
+} from '@remixicon/react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 
 import { cn } from '@/lib/utils';

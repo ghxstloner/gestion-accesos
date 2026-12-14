@@ -18,6 +18,14 @@ const eslintConfig = [
       // react-hooks plugin for them entirely.
       '**/e2e/**',
       '**/playwright.config.ts',
+      // BoardUI: código fuente vendorizado tal cual del sistema de diseño
+      // (mismo que el administrativo ARA); no se modifica localmente.
+      'components/base/**',
+      'components/foundations/**',
+      'components/application/**',
+      'components/workspace/**',
+      'utils/**',
+      'styles/**',
     ],
   },
   ...nextCoreWebVitals,

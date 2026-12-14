@@ -1,18 +1,20 @@
 import type { Role } from '@/lib/types';
 import {
-  LayoutDashboard,
-  Building2,
-  Users,
-  FileCheck2,
-  ClipboardList,
-  IdCard,
-  Settings,
-  ShieldCheck,
-  Archive,
-  AlertTriangle,
-  FileText,
-  History,
-} from 'lucide-react';
+  RiHome5Line as LayoutDashboard,
+  RiBuilding2Line as Building2,
+  RiGroupLine as Users,
+  RiFileShield2Line as FileCheck2,
+  RiFileList3Line as ClipboardList,
+  RiIdCardLine as IdCard,
+  RiSettings4Line as Settings,
+  RiShieldCheckLine as ShieldCheck,
+  RiArchiveLine as Archive,
+  RiStackLine as Catalogs,
+  RiFileAddLine as NewRequest,
+  RiAlertLine as AlertTriangle,
+  RiFileTextLine as FileText,
+  RiHistoryLine as History,
+} from '@remixicon/react';
 
 export interface NavItem {
   label: string;
@@ -39,7 +41,7 @@ const allGroups: Record<Role, NavGroup[]> = {
         { label: 'Empresas', href: '/companies', icon: Building2 },
         { label: 'Usuarios', href: '/users', icon: Users },
         { label: 'Firmantes autorizados', href: '/authorized-signers', icon: ShieldCheck },
-        { label: 'Catálogos', href: '/catalogs', icon: Settings },
+        { label: 'Catálogos', href: '/catalogs', icon: Catalogs },
         { label: 'Configuración', href: '/settings', icon: Settings },
       ],
     },
@@ -74,7 +76,7 @@ const allGroups: Record<Role, NavGroup[]> = {
       label: 'Operación',
       items: [
         { label: 'Solicitudes', href: '/requests', icon: ClipboardList },
-        { label: 'Nueva solicitud', href: '/requests/new', icon: ClipboardList },
+        { label: 'Nueva solicitud', href: '/requests/new', icon: NewRequest },
         { label: 'Reportes', href: '/reports', icon: FileText },
       ],
     },
@@ -90,7 +92,7 @@ const allGroups: Record<Role, NavGroup[]> = {
       label: 'Operación',
       items: [
         { label: 'Mis solicitudes', href: '/requests', icon: ClipboardList },
-        { label: 'Nueva solicitud', href: '/requests/new', icon: ClipboardList },
+        { label: 'Nueva solicitud', href: '/requests/new', icon: NewRequest },
       ],
     },
   ],

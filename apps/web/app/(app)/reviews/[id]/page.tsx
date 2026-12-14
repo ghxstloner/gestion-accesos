@@ -1,29 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  FileText,
-  CheckCircle2,
-  XCircle,
-  RotateCcw,
-  Check,
-  X,
-  Building2,
-  Clock,
-  ShieldCheck,
-  MapPin,
-} from "lucide-react";
+  RiArrowLeftLine,
+  RiFileTextLine,
+  RiCheckboxCircleLine,
+  RiCloseCircleLine,
+  RiArrowGoBackLine,
+  RiCheckLine,
+  RiCloseLine,
+  RiBuilding2Line,
+  RiTimeLine,
+  RiShieldCheckLine,
+  RiMapPinLine,
+  RiCalendarLine,
+} from "@remixicon/react";
 import { useSgaStore } from "@/lib/store";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { StatusBadge, Badge } from "@/components/shared/StatusBadge";
 import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { UserAvatar } from "@/components/shared/UserAvatar";
+import { ProgressTrack } from "@/components/base/progress/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -39,8 +42,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { formatDate, formatDateTime, ZONE_COLOR_META } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
+import { cx } from "@/utils/cx";
 import {
   useAuthorizedSignersQuery,
   useCompaniesQuery,
@@ -100,12 +103,21 @@ export default function ReviewDetailPage() {
 
   if (!request) {
     return (
-      <div className="space-y-6">
-        <Button variant="outline" onClick={() => router.push("/reviews")}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Volver
-        </Button>
-        <p className="text-sm text-text-muted">Solicitud no encontrada.</p>
+      <div className="flex flex-col gap-6">
+        <div>
+          <Button
+            variant="secondary"
+            leadingIcon={RiArrowLeftLine}
+            onClick={() => router.push("/reviews")}
+          >
+            Volver
+          </Button>
+        </div>
+        <EmptyState
+          icon={RiFileTextLine}
+          title="Solicitud no encontrada."
+          description="Puede que haya sido eliminada o que no tenga acceso a ella."
+        />
       </div>
     );
   }
@@ -199,36 +211,43 @@ export default function ReviewDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title={request.number}
         description={request.reason}
         actions={
-          <Button variant="outline" onClick={() => router.push("/reviews")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+          <Button
+            variant="secondary"
+            leadingIcon={RiArrowLeftLine}
+            onClick={() => router.push("/reviews")}
+          >
             Volver
           </Button>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <RequestTypeBadge type={request.type} />
         <StatusBadge status={request.status} />
-        <span className="text-xs text-text-muted">{company?.tradeName}</span>
+        {company?.tradeName && (
+          <span className="text-body-2-medium text-text-tertiary">
+            {company.tradeName}
+          </span>
+        )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         {/* Main content */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           <DetailSection title="Información general">
-            <dl className="space-y-3">
+            <dl className="m-0 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <InfoRow
-                icon={Building2}
+                icon={RiBuilding2Line}
                 label="Empresa"
                 value={company?.legalName ?? "—"}
               />
               <InfoRow
-                icon={ShieldCheck}
+                icon={RiShieldCheckLine}
                 label="Firmante"
                 value={
                   signerUser
@@ -236,22 +255,28 @@ export default function ReviewDetailPage() {
                     : "—"
                 }
               />
-              <InfoRow icon={FileText} label="Motivo" value={request.reason} />
               <InfoRow
-                icon={Clock}
+                icon={RiFileTextLine}
+                label="Motivo"
+                value={request.reason}
+                wide
+              />
+              <InfoRow
+                icon={RiCalendarLine}
                 label="Vigencia"
                 value={`${formatDate(request.startDate)} — ${formatDate(request.endDate)}`}
               />
               <InfoRow
-                icon={Clock}
+                icon={RiTimeLine}
                 label="Horario"
                 value={`${request.startTime} — ${request.endTime}`}
               />
               {request.observations && (
                 <InfoRow
-                  icon={FileText}
+                  icon={RiFileTextLine}
                   label="Observaciones"
                   value={request.observations}
+                  wide
                 />
               )}
             </dl>
@@ -259,9 +284,11 @@ export default function ReviewDetailPage() {
 
           <DetailSection title="Beneficiarios">
             {reqPeople.length === 0 ? (
-              <p className="text-sm text-text-muted">Sin beneficiarios.</p>
+              <p className="text-body-regular text-text-tertiary">
+                Sin beneficiarios.
+              </p>
             ) : (
-              <div className="space-y-2">
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {reqPeople.map((p) => {
                   const initials = p.fullName
                     ? p.fullName
@@ -276,30 +303,28 @@ export default function ReviewDetailPage() {
                     Boolean,
                   );
                   return (
-                    <div
+                    <li
                       key={p.id}
-                      className="flex items-center gap-3 rounded-lg border border-border p-3"
+                      className="flex items-center gap-3 rounded-2xl bg-background-secondary-default px-4 py-3"
                     >
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
-                        {initials}
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-text-primary">
+                      <UserAvatar size="md" name={p.fullName || "?"} initials={initials} />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p className="flex flex-wrap items-center gap-2 text-body-medium text-text-primary">
                           {p.fullName || "—"}
                           {request.primaryPersonId === p.participantUserId && (
-                            <Badge tone="brand" className="ml-2">
-                              Principal
-                            </Badge>
+                            <Badge tone="brand">Principal</Badge>
                           )}
                         </p>
-                        <p className="text-xs text-text-muted">
-                          {subtitleParts.join(" · ")}
-                        </p>
+                        {subtitleParts.length > 0 && (
+                          <p className="truncate text-body-2-regular text-text-tertiary">
+                            {subtitleParts.join(" · ")}
+                          </p>
+                        )}
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </DetailSection>
 
@@ -309,9 +334,12 @@ export default function ReviewDetailPage() {
                 {request.accessPoints.map((ap) => (
                   <span
                     key={ap}
-                    className="flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-1.5 text-sm text-text-secondary"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-background-secondary-default px-3 py-1.5 text-body-2-medium text-text-secondary"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-brand-600" />
+                    <RiMapPinLine
+                      className="size-4 text-foreground-icon-tertiary"
+                      aria-hidden
+                    />
                     {ap}
                   </span>
                 ))}
@@ -321,35 +349,36 @@ export default function ReviewDetailPage() {
 
           {request.zones.length > 0 && (
             <DetailSection title="Zonas de seguridad">
-              <div className="space-y-2">
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {request.zones.map((z) => {
                   const meta = ZONE_COLOR_META[z.zoneColor];
                   return (
-                    <div
+                    <li
                       key={`${z.zoneColor}-${z.areaCode}`}
-                      className="rounded-lg border border-border p-3"
+                      className="flex flex-col gap-1 rounded-2xl bg-background-secondary-default px-4 py-3"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className="h-3 w-3 rounded-full"
+                          aria-hidden
+                          className="size-3 shrink-0 rounded-full ring-1 ring-separator-border"
                           style={{ backgroundColor: meta.hex }}
                         />
-                        <span className="text-sm font-medium text-text-primary">
+                        <span className="text-body-medium text-text-primary">
                           Zona {meta.label} — {z.areaCode}
                         </span>
-                        <span className="text-sm text-text-muted">
+                        <span className="text-body-regular text-text-tertiary">
                           {z.areaName}
                         </span>
                       </div>
                       {z.justification && (
-                        <p className="mt-1 text-xs text-text-muted">
+                        <p className="text-body-2-regular text-text-secondary">
                           {z.justification}
                         </p>
                       )}
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </DetailSection>
           )}
 
@@ -362,48 +391,48 @@ export default function ReviewDetailPage() {
               <div className="flex flex-wrap gap-2">
                 {canStartReview && (
                   <Button
+                    leadingIcon={RiCheckboxCircleLine}
                     onClick={handleStartReview}
                     disabled={transition.isPending}
                   >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
                     Iniciar revisión documental
                   </Button>
                 )}
                 {canSendToFinal && (
                   <Button
+                    leadingIcon={RiCheckboxCircleLine}
                     onClick={handleSendToFinal}
                     disabled={transition.isPending}
                   >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
                     Enviar a aprobación final
                   </Button>
                 )}
                 {canReviewDocs && (
                   <>
                     <Button
+                      leadingIcon={RiCheckboxCircleLine}
                       onClick={handleApproveStage}
                       disabled={request.documents.some(
                         (d) =>
                           d.status === "PENDIENTE" || d.status === "RECHAZADO",
                       )}
                     >
-                      <CheckCircle2 className="mr-2 h-4 w-4" />
                       Aprobar etapa
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="secondary"
+                      leadingIcon={RiArrowGoBackLine}
                       onClick={() => setReturnDialog(true)}
                     >
-                      <RotateCcw className="mr-2 h-4 w-4" />
                       Devolver para corrección
                     </Button>
                     {canReject && (
                       <Button
-                        variant="outline"
-                        className="text-danger border-danger/30 hover:bg-danger-soft"
+                        variant="secondary"
+                        leadingIcon={RiCloseCircleLine}
+                        className="text-text-error-primary"
                         onClick={() => setRejectDialog(true)}
                       >
-                        <XCircle className="mr-2 h-4 w-4" />
                         Rechazar solicitud
                       </Button>
                     )}
@@ -411,23 +440,25 @@ export default function ReviewDetailPage() {
                 )}
                 {canApprove && (
                   <>
-                    <Button onClick={handleApprove}>
-                      <CheckCircle2 className="mr-2 h-4 w-4" />
+                    <Button
+                      leadingIcon={RiCheckboxCircleLine}
+                      onClick={handleApprove}
+                    >
                       Aprobar solicitud
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="secondary"
+                      leadingIcon={RiArrowGoBackLine}
                       onClick={() => setReturnDialog(true)}
                     >
-                      <RotateCcw className="mr-2 h-4 w-4" />
                       Devolver
                     </Button>
                     <Button
-                      variant="outline"
-                      className="text-danger border-danger/30 hover:bg-danger-soft"
+                      variant="secondary"
+                      leadingIcon={RiCloseCircleLine}
+                      className="text-text-error-primary"
                       onClick={() => setRejectDialog(true)}
                     >
-                      <XCircle className="mr-2 h-4 w-4" />
                       Rechazar
                     </Button>
                   </>
@@ -438,126 +469,142 @@ export default function ReviewDetailPage() {
         </div>
 
         {/* Right panel: documents */}
-        <div className="space-y-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <DetailSection title="Documentos">
-            {/* Progress */}
-            <div className="mb-4">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-xs font-medium text-text-muted">
-                  Progreso documental
-                </span>
-                <span className="text-xs font-semibold text-text-primary">
-                  {docProgress}%
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-border">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    docProgress === 100 ? "bg-success" : "bg-brand-600",
-                  )}
-                  style={{ width: `${docProgress}%` }}
+            <div className="flex flex-col gap-4">
+              {/* Progress */}
+              <div className="flex flex-col gap-2 rounded-2xl bg-background-secondary-default px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-body-2-medium text-text-secondary">
+                    Progreso documental
+                  </span>
+                  <span className="text-body-2-semibold text-text-primary tabular-nums">
+                    {docProgress}%
+                  </span>
+                </div>
+                <ProgressTrack
+                  percentage={docProgress}
+                  className={
+                    docProgress === 100 ? "text-status-lime-text" : undefined
+                  }
                 />
               </div>
-            </div>
 
-            {request.documents.length === 0 ? (
-              <EmptyState icon={FileText} title="Sin documentos" />
-            ) : (
-              <div className="space-y-3">
-                {request.documents.map((d) => (
-                  <div
-                    key={d.id}
-                    className="rounded-lg border border-border p-3"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <FileText className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">
-                          {d.name}
+              {request.documents.length === 0 ? (
+                <EmptyState icon={RiFileTextLine} title="Sin documentos" />
+              ) : (
+                <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                  {request.documents.map((d) => (
+                    <li
+                      key={d.id}
+                      className="flex flex-col gap-2 rounded-2xl bg-background-secondary-default px-4 py-3"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <RiFileTextLine
+                          className="mt-0.5 size-4 shrink-0 text-foreground-icon-tertiary"
+                          aria-hidden
+                        />
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <p className="truncate text-body-medium text-text-primary">
+                            {d.name}
+                          </p>
+                          <p className="text-body-2-regular text-text-tertiary">
+                            {d.type}
+                          </p>
+                        </div>
+                        {d.status === "APROBADO" && (
+                          <Badge tone="success">
+                            <RiCheckboxCircleLine className="size-3.5" aria-hidden />
+                            <span className="sr-only">Aprobado</span>
+                          </Badge>
+                        )}
+                        {d.status === "RECHAZADO" && (
+                          <Badge tone="danger">
+                            <RiCloseCircleLine className="size-3.5" aria-hidden />
+                            <span className="sr-only">Rechazado</span>
+                          </Badge>
+                        )}
+                        {d.status === "PENDIENTE" && (
+                          <Badge tone="warning">Pendiente</Badge>
+                        )}
+                      </div>
+                      {d.observation && (
+                        <p className="rounded-xl bg-status-rose-background px-3 py-2 text-body-2-regular text-status-rose-text">
+                          {d.observation}
                         </p>
-                        <p className="text-xs text-text-muted">{d.type}</p>
-                      </div>
-                      {d.status === "APROBADO" && (
-                        <Badge tone="success">
-                          <CheckCircle2 className="h-3 w-3" />
-                        </Badge>
                       )}
-                      {d.status === "RECHAZADO" && (
-                        <Badge tone="danger">
-                          <XCircle className="h-3 w-3" />
-                        </Badge>
+                      {canReviewDocs && (
+                        <div className="flex gap-1.5">
+                          <Button
+                            size="xs"
+                            variant="secondary"
+                            leadingIcon={RiCheckLine}
+                            className="text-status-lime-text"
+                            onClick={() =>
+                              reviewDocument.mutate(
+                                {
+                                  documentId: d.id,
+                                  requestId: request.id,
+                                  decision: "APPROVED",
+                                },
+                                {
+                                  onSuccess: () =>
+                                    toast({ title: "Documento aprobado" }),
+                                },
+                              )
+                            }
+                          >
+                            Aprobar
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="secondary"
+                            leadingIcon={RiCloseLine}
+                            className="text-text-error-primary"
+                            onClick={() => {
+                              setRejectDocId(d.id);
+                              setRejectDocObs("");
+                            }}
+                          >
+                            Rechazar
+                          </Button>
+                        </div>
                       )}
-                      {d.status === "PENDIENTE" && (
-                        <Badge tone="warning">Pendiente</Badge>
-                      )}
-                    </div>
-                    {d.observation && (
-                      <p className="mt-2 text-xs text-danger bg-danger-soft rounded p-2">
-                        {d.observation}
-                      </p>
-                    )}
-                    {canReviewDocs && (
-                      <div className="mt-2 flex gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs text-success border-success/30 hover:bg-success-soft"
-                          onClick={() =>
-                            reviewDocument.mutate(
-                              {
-                                documentId: d.id,
-                                requestId: request.id,
-                                decision: "APPROVED",
-                              },
-                              {
-                                onSuccess: () =>
-                                  toast({ title: "Documento aprobado" }),
-                              },
-                            )
-                          }
-                        >
-                          <Check className="h-3 w-3" />
-                          Aprobar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs text-danger border-danger/30 hover:bg-danger-soft"
-                          onClick={() => {
-                            setRejectDocId(d.id);
-                            setRejectDocObs("");
-                          }}
-                        >
-                          <X className="h-3 w-3" />
-                          Rechazar
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </DetailSection>
 
           <DetailSection title="Historial reciente">
-            <div className="relative space-y-3 pl-4">
-              <div className="absolute left-1.5 top-1 bottom-1 w-px bg-border" />
+            <ol className="m-0 flex list-none flex-col p-0">
               {request.history
                 .slice(-5)
                 .reverse()
-                .map((ev) => (
-                  <div key={ev.id} className="relative">
-                    <div className="absolute -left-[12px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-brand-500" />
-                    <p className="text-xs font-medium text-text-primary">
-                      {ev.action}
-                    </p>
-                    <p className="text-[10px] text-text-muted">
-                      {ev.actor} · {formatDateTime(ev.timestamp)}
-                    </p>
-                  </div>
+                .map((ev, i, list) => (
+                  <li key={ev.id} className="relative flex gap-3 pb-4 last:pb-0">
+                    {i < list.length - 1 && (
+                      <span
+                        aria-hidden
+                        className="absolute start-[5px] top-4 bottom-0 w-px bg-separator-border"
+                      />
+                    )}
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-2.5 shrink-0 rounded-full bg-accent-500 ring-2 ring-background-primary-default"
+                    />
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <p className="text-body-2-medium text-text-primary">
+                        {ev.action}
+                      </p>
+                      <p className="text-caption-1-medium text-text-tertiary">
+                        {ev.actor} · {formatDateTime(ev.timestamp)}
+                      </p>
+                    </div>
+                  </li>
                 ))}
-            </div>
+            </ol>
           </DetailSection>
         </div>
       </div>
@@ -568,9 +615,9 @@ export default function ReviewDetailPage() {
           <DialogHeader>
             <DialogTitle>Devolver solicitud para corrección</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label className="mb-1.5 block text-sm font-medium">Motivo</Label>
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel>Motivo</FieldLabel>
               <Select
                 value={returnForm.reason}
                 onValueChange={(v) =>
@@ -588,11 +635,11 @@ export default function ReviewDetailPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div>
-              <Label className="mb-1.5 block text-sm font-medium">
-                Comentario <span className="text-danger">*</span>
-              </Label>
+            </Field>
+            <Field>
+              <FieldLabel>
+                Comentario <span className="text-text-error-primary">*</span>
+              </FieldLabel>
               <Textarea
                 value={returnForm.comment}
                 onChange={(e) =>
@@ -601,18 +648,13 @@ export default function ReviewDetailPage() {
                 rows={4}
                 placeholder="Indique las correcciones necesarias"
               />
-            </div>
+            </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReturnDialog(false)}>
+            <Button variant="secondary" onClick={() => setReturnDialog(false)}>
               Cancelar
             </Button>
-            <Button
-              variant="outline"
-              className="text-warning border-warning/30 hover:bg-warning-soft"
-              onClick={handleReturn}
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
+            <Button leadingIcon={RiArrowGoBackLine} onClick={handleReturn}>
               Devolver
             </Button>
           </DialogFooter>
@@ -625,9 +667,9 @@ export default function ReviewDetailPage() {
           <DialogHeader>
             <DialogTitle>Rechazar solicitud</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label className="mb-1.5 block text-sm font-medium">Motivo</Label>
+          <div className="flex flex-col gap-4">
+            <Field>
+              <FieldLabel>Motivo</FieldLabel>
               <Select
                 value={rejectForm.reason}
                 onValueChange={(v) =>
@@ -645,11 +687,11 @@ export default function ReviewDetailPage() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div>
-              <Label className="mb-1.5 block text-sm font-medium">
-                Comentario <span className="text-danger">*</span>
-              </Label>
+            </Field>
+            <Field>
+              <FieldLabel>
+                Comentario <span className="text-text-error-primary">*</span>
+              </FieldLabel>
               <Textarea
                 value={rejectForm.comment}
                 onChange={(e) =>
@@ -658,14 +700,17 @@ export default function ReviewDetailPage() {
                 rows={4}
                 placeholder="Justifique el rechazo"
               />
-            </div>
+            </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectDialog(false)}>
+            <Button variant="secondary" onClick={() => setRejectDialog(false)}>
               Cancelar
             </Button>
-            <Button variant="destructive" onClick={handleReject}>
-              <XCircle className="mr-2 h-4 w-4" />
+            <Button
+              variant="danger"
+              leadingIcon={RiCloseCircleLine}
+              onClick={handleReject}
+            >
               Rechazar
             </Button>
           </DialogFooter>
@@ -681,25 +726,24 @@ export default function ReviewDetailPage() {
           <DialogHeader>
             <DialogTitle>Rechazar documento</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label className="mb-1.5 block text-sm font-medium">
-                Observación <span className="text-danger">*</span>
-              </Label>
-              <Textarea
-                value={rejectDocObs}
-                onChange={(e) => setRejectDocObs(e.target.value)}
-                rows={4}
-                placeholder="Indique el motivo del rechazo del documento"
-              />
-            </div>
-          </div>
+          <Field>
+            <FieldLabel>
+              Observación <span className="text-text-error-primary">*</span>
+            </FieldLabel>
+            <Textarea
+              value={rejectDocObs}
+              onChange={(e) => setRejectDocObs(e.target.value)}
+              rows={4}
+              placeholder="Indique el motivo del rechazo del documento"
+            />
+          </Field>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectDocId(null)}>
+            <Button variant="secondary" onClick={() => setRejectDocId(null)}>
               Cancelar
             </Button>
             <Button
-              variant="destructive"
+              variant="danger"
+              leadingIcon={RiCloseCircleLine}
               disabled={!rejectDocObs.trim()}
               onClick={() => {
                 if (!rejectDocId) return;
@@ -716,7 +760,6 @@ export default function ReviewDetailPage() {
                 setRejectDocObs("");
               }}
             >
-              <XCircle className="mr-2 h-4 w-4" />
               Rechazar
             </Button>
           </DialogFooter>
@@ -730,17 +773,32 @@ function InfoRow({
   icon: Icon,
   label,
   value,
+  wide,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: ComponentType<{
+    className?: string;
+    "aria-hidden"?: boolean | "true" | "false";
+  }>;
   label: string;
-  value: string;
+  value: ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
-      <div>
-        <dt className="text-xs font-medium text-text-muted">{label}</dt>
-        <dd className="text-sm text-text-primary">{value}</dd>
+    <div
+      className={cx(
+        "flex items-start gap-3 rounded-2xl bg-background-secondary-default px-4 py-3",
+        wide && "sm:col-span-2",
+      )}
+    >
+      <Icon
+        className="mt-0.5 size-4 shrink-0 text-foreground-icon-tertiary"
+        aria-hidden
+      />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <dt className="text-body-2-medium text-text-tertiary">{label}</dt>
+        <dd className="m-0 text-body-regular break-words text-text-primary">
+          {value}
+        </dd>
       </div>
     </div>
   );

@@ -1,18 +1,21 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { CheckCircle2, Eye, ShieldCheck } from "lucide-react";
-import { PageHeader } from "@/components/shared/PageHeader";
+import {
+  RiCheckboxCircleLine,
+  RiMoreLine,
+  RiShieldCheckLine,
+  RiAlarmWarningLine,
+  RiEyeLine,
+  RiErrorWarningLine,
+} from "@remixicon/react";
+import { PageHeader, StatCard } from "@/components/shared/PageHeader";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { Badge } from "@/components/shared/StatusBadge";
-import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Notification } from "@/components/base/notification/notification";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Select } from "@/components/workspace/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -91,9 +94,9 @@ export default function AlertsPage() {
         key: "title",
         header: "Alerta",
         cell: (a: OperationalAlertResponse) => (
-          <div className="max-w-md">
-            <p className="font-medium leading-tight">{a.title}</p>
-            <p className="line-clamp-2 text-xs text-muted-foreground">
+          <div className="flex max-w-md flex-col gap-0.5">
+            <p className="text-body-medium text-text-primary">{a.title}</p>
+            <p className="line-clamp-2 text-body-2-regular text-text-tertiary">
               {a.message}
             </p>
           </div>
@@ -103,7 +106,7 @@ export default function AlertsPage() {
         key: "entityType",
         header: "Tipo",
         cell: (a: OperationalAlertResponse) => (
-          <span className="text-xs uppercase tracking-wide text-muted-foreground">
+          <span className="text-body-2-medium text-text-secondary">
             {scopeLabel(a.entityType)}
           </span>
         ),
@@ -112,7 +115,9 @@ export default function AlertsPage() {
         key: "observedAt",
         header: "Observada",
         cell: (a: OperationalAlertResponse) => (
-          <span className="text-xs">{formatDate(a.observedAt)}</span>
+          <span className="text-body-2-regular text-text-tertiary tabular-nums">
+            {formatDate(a.observedAt)}
+          </span>
         ),
       },
       {
@@ -122,37 +127,8 @@ export default function AlertsPage() {
           <Badge tone={statusTone(a.status)}>{a.status}</Badge>
         ),
       },
-      {
-        key: "actions",
-        header: "",
-        cell: (a: OperationalAlertResponse) => (
-          <div className="text-right">
-            <DropdownMenu>
-              <DropdownMenuTrigger className="rounded p-1 hover:bg-muted">
-                <Eye className="h-4 w-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={a.status !== "OPEN" || ack.isPending}
-                  onSelect={() => ack.mutate(a.id)}
-                >
-                  <ShieldCheck className="mr-2 h-4 w-4" />
-                  Reconocer
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={a.status === "RESOLVED" || resolve.isPending}
-                  onSelect={() => resolve.mutate(a.id)}
-                >
-                  <CheckCircle2 className="mr-2 h-4 w-4" />
-                  Resolver
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ),
-      },
     ],
-    [ack, resolve],
+    [],
   );
 
   const items = useMemo(() => data?.items ?? [], [data]);
@@ -165,124 +141,136 @@ export default function AlertsPage() {
   }, [items]);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Alertas operativas"
         description="Observaciones generadas por las reglas programadas: credenciales por vencer, vencidas, custodia en atraso, tareas fuera de SLA, jobs fallidos."
       />
 
       {/* Summary tiles */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryTile
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
           label="Abiertas"
           value={counts.open}
+          icon={RiAlarmWarningLine}
           tone="warning"
         />
-        <SummaryTile
+        <StatCard
           label="Reconocidas"
           value={counts.ackd}
+          icon={RiEyeLine}
           tone="neutral"
         />
-        <SummaryTile
+        <StatCard
           label="Resueltas"
           value={counts.resolved}
+          icon={RiCheckboxCircleLine}
           tone="success"
         />
-        <SummaryTile
+        <StatCard
           label="Críticas"
           value={counts.critical}
+          icon={RiErrorWarningLine}
           tone="danger"
         />
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      {/* Filters — kept outside the table so they stay mounted while a new
+          filter combination is loading. */}
+      <div className="flex flex-wrap items-center gap-2">
         <Select
+          aria-label="Alcance"
+          appearance="button"
+          className="min-w-48"
           value={scope}
-          onValueChange={(v) => setScope(v as AlertRuleScope | "ALL")}
+          onChange={(e) => setScope(e.target.value as AlertRuleScope | "ALL")}
         >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Alcance" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Todos los alcances</SelectItem>
-            {SCOPE_FILTERS.map((s) => (
-              <SelectItem key={s} value={s}>
-                {scopeLabel(s.toLowerCase())}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          <option value="ALL">Todos los alcances</option>
+          {SCOPE_FILTERS.map((s) => (
+            <option key={s} value={s}>
+              {scopeLabel(s.toLowerCase())}
+            </option>
+          ))}
         </Select>
         <Select
+          aria-label="Severidad"
+          appearance="button"
+          className="min-w-40"
           value={severity}
-          onValueChange={(v) => setSeverity(v as AlertSeverity | "ALL")}
+          onChange={(e) => setSeverity(e.target.value as AlertSeverity | "ALL")}
         >
-          <SelectTrigger className="w-[150px]">
-            <SelectValue placeholder="Severidad" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Todas</SelectItem>
-            {SEVERITY_FILTERS.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          <option value="ALL">Todas</option>
+          {SEVERITY_FILTERS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
         </Select>
         <Select
+          aria-label="Estado"
+          appearance="button"
+          className="min-w-48"
           value={status}
-          onValueChange={(v) => setStatus(v as AlertStatus | "ALL")}
+          onChange={(e) => setStatus(e.target.value as AlertStatus | "ALL")}
         >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Estado" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Todos</SelectItem>
-            {STATUS_FILTERS.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          <option value="ALL">Todos</option>
+          {STATUS_FILTERS.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
         </Select>
       </div>
 
       {isLoading ? (
-        <PageSkeleton />
-      ) : error ? (
-        <p className="text-sm text-destructive">
-          Error al cargar alertas: {(error as Error).message}
-        </p>
-      ) : items.length === 0 ? (
-        <div className="rounded-lg border border-dashed bg-card p-10 text-center text-muted-foreground">
-          No hay alertas activas para los filtros seleccionados.
+        <div role="status" aria-label="Cargando alertas" className="flex flex-col gap-2">
+          <Skeleton className="h-80 rounded-3xl" />
         </div>
+      ) : error ? (
+        <Notification
+          role="alert"
+          status="error"
+          dismissible={false}
+          title="Error al cargar alertas"
+          description={(error as Error).message}
+          className="w-full max-w-none"
+        />
       ) : (
-        <DataTable columns={columns} data={items} />
+        <DataTable
+          label="Alertas operativas"
+          columns={columns}
+          data={items}
+          emptyTitle="Sin alertas"
+          emptyDescription="No hay alertas activas para los filtros seleccionados."
+          rowActions={(a) => (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  icon={RiMoreLine}
+                  size="small"
+                  aria-label="Acciones de la alerta"
+                />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={a.status !== "OPEN" || ack.isPending}
+                  onSelect={() => ack.mutate(a.id)}
+                >
+                  <RiShieldCheckLine className="size-4" aria-hidden />
+                  Reconocer
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={a.status === "RESOLVED" || resolve.isPending}
+                  onSelect={() => resolve.mutate(a.id)}
+                >
+                  <RiCheckboxCircleLine className="size-4" aria-hidden />
+                  Resolver
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        />
       )}
-    </div>
-  );
-}
-
-function SummaryTile({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: "warning" | "neutral" | "success" | "danger";
-}) {
-  const toneClasses: Record<typeof tone, string> = {
-    warning: "border-amber-300 bg-amber-50 text-amber-900",
-    neutral: "border-slate-300 bg-slate-50 text-slate-900",
-    success: "border-emerald-300 bg-emerald-50 text-emerald-900",
-    danger: "border-red-300 bg-red-50 text-red-900",
-  };
-  return (
-    <div className={`rounded-lg border p-4 ${toneClasses[tone]}`}>
-      <p className="text-xs uppercase tracking-wider opacity-70">{label}</p>
-      <p className="mt-1 text-3xl font-bold">{value}</p>
     </div>
   );
 }

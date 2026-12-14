@@ -2,18 +2,21 @@
 
 import { useState } from 'react';
 import {
-  Archive,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Inbox,
-} from 'lucide-react';
-import { PageHeader } from '@/components/shared/PageHeader';
+  RiArchiveLine,
+  RiCheckboxCircleLine,
+  RiTimeLine,
+  RiAlertLine,
+  RiInbox2Line,
+} from '@remixicon/react';
+import { PageHeader, StatCard } from '@/components/shared/PageHeader';
 import { PageSkeleton } from '@/components/shared/LoadingSkeletons';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/base/buttons/button';
+import { Chip, type ChipColor } from '@/components/base/badges/chip';
+import { Tabs, TabList, Tab, TabPanel } from '@/components/base/tabs/tabs';
+import { SearchInput } from '@/components/workspace/primitives';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
@@ -22,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import {
   type CustodyResponse,
@@ -31,10 +33,10 @@ import {
 } from '@/hooks/api-workflow-hooks';
 import { formatDateTime } from '@/lib/constants';
 
+type CustodyTab = 'ACTIVE' | 'RETURNED' | 'OVERDUE';
+
 export default function CustodyPage() {
-  const [activeTab, setActiveTab] = useState<'ACTIVE' | 'RETURNED' | 'OVERDUE'>(
-    'ACTIVE',
-  );
+  const [activeTab, setActiveTab] = useState<CustodyTab>('ACTIVE');
   const [search, setSearch] = useState('');
   const { data, isLoading } = useCustodyListQuery({
     status: activeTab,
@@ -46,7 +48,7 @@ export default function CustodyPage() {
   const records = data?.items ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Custodia temporal"
         description="Documentos de identidad recibidos en custodia durante la emisión de carnés temporales"
@@ -54,28 +56,33 @@ export default function CustodyPage() {
 
       <CustodyMetrics records={records} />
 
-      <Input
-        placeholder="Buscar por titular, documento o permiso temporal..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="max-w-md"
-      />
-
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => setActiveTab(value as typeof activeTab)}
-      >
-        <TabsList>
-          <TabsTrigger value="ACTIVE">
-            Activos
-          </TabsTrigger>
-          <TabsTrigger value="OVERDUE">Vencidos</TabsTrigger>
-          <TabsTrigger value="RETURNED">Devueltos</TabsTrigger>
-        </TabsList>
-        <TabsContent value={activeTab}>
-          <CustodyList records={records} activeStatus={activeTab} />
-        </TabsContent>
-      </Tabs>
+      <section className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
+        <Tabs
+          selectedKey={activeTab}
+          onSelectionChange={(key) => setActiveTab(String(key) as CustodyTab)}
+          className="gap-0"
+        >
+          <div className="overflow-x-auto px-4 pt-2">
+            <TabList aria-label="Estado de la custodia">
+              <Tab id="ACTIVE">Activos</Tab>
+              <Tab id="OVERDUE">Vencidos</Tab>
+              <Tab id="RETURNED">Devueltos</Tab>
+            </TabList>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 p-4">
+            <div className="w-full sm:w-auto sm:min-w-96">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Buscar por titular, documento o permiso temporal..."
+              />
+            </div>
+          </div>
+          <TabPanel id={activeTab}>
+            <CustodyList records={records} activeStatus={activeTab} />
+          </TabPanel>
+        </Tabs>
+      </section>
     </div>
   );
 }
@@ -88,31 +95,16 @@ function CustodyMetrics({ records }: { records: CustodyResponse[] }) {
   const returned = records.filter((r) => r.status === 'RETURNED').length;
   const total = active + overdue + returned;
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Metric label="Total" value={total} icon={Archive} />
-      <Metric label="Activos" value={active} icon={Clock} />
-      <Metric label="Vencidos" value={overdue} icon={AlertTriangle} />
-      <Metric label="Devueltos" value={returned} icon={CheckCircle2} />
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  icon: Icon,
-}: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-text-muted">{label}</span>
-        <Icon className="h-4 w-4 text-brand-600" />
-      </div>
-      <p className="mt-2 text-2xl font-semibold">{value}</p>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard label="Total" value={total} icon={RiArchiveLine} tone="neutral" />
+      <StatCard label="Activos" value={active} icon={RiTimeLine} tone="info" />
+      <StatCard label="Vencidos" value={overdue} icon={RiAlertLine} tone="warning" />
+      <StatCard
+        label="Devueltos"
+        value={returned}
+        icon={RiCheckboxCircleLine}
+        tone="success"
+      />
     </div>
   );
 }
@@ -122,13 +114,13 @@ function CustodyList({
   activeStatus,
 }: {
   records: CustodyResponse[];
-  activeStatus: 'ACTIVE' | 'OVERDUE' | 'RETURNED';
+  activeStatus: CustodyTab;
 }) {
   if (!records.length) {
     return (
-      <div className="mt-4">
+      <div className="px-4 pb-4">
         <EmptyState
-          icon={Inbox}
+          icon={RiInbox2Line}
           title={
             activeStatus === 'ACTIVE'
               ? 'Sin custodia activa'
@@ -141,11 +133,11 @@ function CustodyList({
     );
   }
   return (
-    <div className="mt-4 space-y-2">
+    <ul className="m-0 flex list-none flex-col divide-y divide-separator-border border-t border-separator-border p-0">
       {records.map((record) => (
         <CustodyRow key={record.id} record={record} />
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -153,23 +145,31 @@ function CustodyRow({ record }: { record: CustodyResponse }) {
   const [returnOpen, setReturnOpen] = useState(false);
   const depositOpen = !record.returnTime && record.status !== 'ACTIVE';
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <p className="font-medium">
+    <li className="flex flex-col gap-2 px-4 py-3.5 transition-colors duration-150 hover:bg-background-secondary-hover">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-body-medium text-text-primary">
               {record.holderName ?? 'Titular sin nombre'}
             </p>
-            <StatusBadge status={record.status} />
+            <CustodyStatusBadge status={record.status} />
           </div>
-          <p className="text-xs text-text-muted">
+          <p className="text-body-2-regular text-text-tertiary">
             Documento: {record.documentType} ·{' '}
-            <code>{record.documentIdentifier}</code>
+            <code className="text-body-2-medium text-text-secondary">
+              {record.documentIdentifier}
+            </code>
             {record.temporaryPermitRef && (
-              <> · Permiso temporal: <code>{record.temporaryPermitRef}</code></>
+              <>
+                {' '}
+                · Permiso temporal:{' '}
+                <code className="text-body-2-medium text-text-secondary">
+                  {record.temporaryPermitRef}
+                </code>
+              </>
             )}
           </p>
-          <p className="text-xs text-text-muted">
+          <p className="text-body-2-regular text-text-tertiary">
             Recibido {formatDateTime(record.depositTime)}
             {record.expectedReturnAt && (
               <>
@@ -179,13 +179,18 @@ function CustodyRow({ record }: { record: CustodyResponse }) {
             )}
           </p>
           {record.depositNotes && (
-            <p className="text-xs">Notas: {record.depositNotes}</p>
+            <p className="text-body-2-regular text-text-secondary">
+              Notas: {record.depositNotes}
+            </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-2">
           {!record.returnTime && (
-            <Button size="sm" onClick={() => setReturnOpen(true)}>
-              <CheckCircle2 className="mr-2 h-4 w-4" />
+            <Button
+              size="small"
+              leadingIcon={RiCheckboxCircleLine}
+              onClick={() => setReturnOpen(true)}
+            >
               Registrar devolución
             </Button>
           )}
@@ -197,26 +202,27 @@ function CustodyRow({ record }: { record: CustodyResponse }) {
         custodyId={record.id}
       />
       {depositOpen && (
-        <p className="mt-2 text-xs text-amber-600">
+        <p className="flex items-center gap-1.5 text-body-2-medium text-status-yellow-text">
+          <RiAlertLine className="size-4 shrink-0" aria-hidden />
           Esta custodia figura activa sin fecha de devolución esperada.
         </p>
       )}
-    </div>
+    </li>
   );
 }
 
-function StatusBadge({ status }: { status: CustodyResponse['status'] }) {
-  const styles: Record<CustodyResponse['status'], string> = {
-    ACTIVE: 'bg-blue-50 text-blue-700',
-    OVERDUE: 'bg-amber-50 text-amber-700',
-    RETURNED: 'bg-emerald-50 text-emerald-700',
-  };
+const CUSTODY_STATUS: Record<CustodyResponse['status'], { color: ChipColor; label: string }> = {
+  ACTIVE: { color: 'blue', label: 'Activo' },
+  OVERDUE: { color: 'yellow', label: 'Vencido' },
+  RETURNED: { color: 'lime', label: 'Devuelto' },
+};
+
+function CustodyStatusBadge({ status }: { status: CustodyResponse['status'] }) {
+  const meta = CUSTODY_STATUS[status];
   return (
-    <span
-      className={`rounded px-1.5 py-0.5 text-xs font-medium ${styles[status]}`}
-    >
-      {status}
-    </span>
+    <Chip variant="caption" color={meta?.color ?? 'neutral'} data-status={status}>
+      {meta?.label ?? status}
+    </Chip>
   );
 }
 
@@ -235,44 +241,48 @@ function ReturnDialog({
     returnCondition: '',
     notes: '',
   });
+  const fieldId = `custody-return-${custodyId}`;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Registrar devolución</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label>Entregado a (nombre) *</Label>
+        <div className="flex flex-col gap-4">
+          <Field>
+            <FieldLabel htmlFor={`${fieldId}-receiver`}>Entregado a (nombre) *</FieldLabel>
             <Input
+              id={`${fieldId}-receiver`}
               value={form.returnReceivedBy}
               onChange={(e) =>
                 setForm((v) => ({ ...v, returnReceivedBy: e.target.value }))
               }
             />
-          </div>
-          <div>
-            <Label>Estado del documento</Label>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${fieldId}-condition`}>Estado del documento</FieldLabel>
             <Textarea
+              id={`${fieldId}-condition`}
               value={form.returnCondition}
               onChange={(e) =>
                 setForm((v) => ({ ...v, returnCondition: e.target.value }))
               }
               placeholder="En buen estado, con manchas, deteriorado..."
             />
-          </div>
-          <div>
-            <Label>Notas</Label>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${fieldId}-notes`}>Notas</FieldLabel>
             <Textarea
+              id={`${fieldId}-notes`}
               value={form.notes}
               onChange={(e) =>
                 setForm((v) => ({ ...v, notes: e.target.value }))
               }
             />
-          </div>
+          </Field>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button

@@ -2,17 +2,11 @@
 
 import { useState } from 'react';
 import { format } from 'date-fns';
-import { CheckCircle2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { RiCalendarCheckLine, RiCheckboxCircleLine } from '@remixicon/react';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
+import { HintText } from '@/components/base/input/hint-text';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/base/modal/modal';
 import { DatePicker } from '@/components/shared/DatePicker';
 import { useCredentialTransitionMutation } from '@/hooks/api-workflow-hooks';
 import { toast } from '@/hooks/use-toast';
@@ -69,7 +63,8 @@ export function MarkReadyButton({
   return (
     <>
       <Button
-        size="sm"
+        size="small"
+        leadingIcon={RiCheckboxCircleLine}
         disabled={disabled || mutation.isPending}
         onClick={() => {
           setPickupDate('');
@@ -77,46 +72,48 @@ export function MarkReadyButton({
           setOpen(true);
         }}
       >
-        <CheckCircle2 className="mr-2 h-4 w-4" />
         {label}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Asignar fecha de retiro</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-text-secondary">
-              Se notificará al solicitante la fecha y el lugar para retirar el carné.
-            </p>
-            <div className="space-y-1.5">
-              <Label>
-                Fecha de retiro <span className="text-danger">*</span>
-              </Label>
-              <DatePicker value={pickupDate} onChange={setPickupDate} placeholder="Seleccione la fecha" />
+      <Modal isOpen={open} onOpenChange={setOpen} size="md">
+        <ModalHeader
+          icon={RiCalendarCheckLine}
+          title="Asignar fecha de retiro"
+          description="Se notificará al solicitante la fecha y el lugar para retirar el carné."
+          closeLabel="Cerrar"
+        />
+        <ModalBody>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-body-medium text-text-primary">
+                Fecha de retiro <span className="text-text-error-primary">*</span>
+              </span>
+              <DatePicker
+                value={pickupDate}
+                onChange={setPickupDate}
+                placeholder="Seleccione la fecha"
+                minYear={new Date().getFullYear()}
+              />
               {pickupDate && !isValidDate && (
-                <p className="text-xs text-danger">La fecha no puede estar en el pasado.</p>
+                <HintText isInvalid>La fecha no puede estar en el pasado.</HintText>
               )}
             </div>
-            <div className="space-y-1.5">
-              <Label>Lugar de retiro</Label>
-              <Input
-                value={pickupLocation}
-                maxLength={120}
-                onChange={(e) => setPickupLocation(e.target.value)}
-              />
-            </div>
+            <Input
+              label="Lugar de retiro"
+              value={pickupLocation}
+              maxLength={120}
+              onChange={setPickupLocation}
+            />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={submit} disabled={!isValidDate || mutation.isPending}>
-              Confirmar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </ModalBody>
+        <ModalFooter>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            Cancelar
+          </Button>
+          <Button onClick={submit} disabled={!isValidDate || mutation.isPending}>
+            Confirmar
+          </Button>
+        </ModalFooter>
+      </Modal>
     </>
   );
 }

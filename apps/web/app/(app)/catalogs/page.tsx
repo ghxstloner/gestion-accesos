@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Pencil, Power, ListTree, ChevronRight } from "lucide-react";
+import {
+  RiAddLine as Plus,
+  RiPencilLine as Pencil,
+  RiShutDownLine as Power,
+  RiNodeTree as ListTree,
+  RiArrowRightSLine as ChevronRight,
+} from "@remixicon/react";
 import {
   useCatalogsQuery,
   useCatalogUpsertMutation,
@@ -18,16 +24,12 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Select } from "@/components/workspace/select";
+import { cx } from "@/utils/cx";
 import {
   Dialog,
   DialogContent,
@@ -158,14 +160,16 @@ export default function CatalogsPage() {
       sortable: true,
       sortValue: (r) => r.code,
       cell: (r) => (
-        <span className="text-text-secondary font-mono text-xs">{r.code}</span>
+        <span dir="ltr" className="font-mono text-body-2-medium text-text-secondary">
+          {r.code}
+        </span>
       ),
     },
     {
       key: "description",
       header: "Descripción",
       cell: (r) => (
-        <span className="text-text-muted">{r.description ?? "—"}</span>
+        <span className="text-body-regular text-text-tertiary">{r.description ?? "—"}</span>
       ),
     },
     {
@@ -185,60 +189,74 @@ export default function CatalogsPage() {
   if (isLoading) return <PageSkeleton variant="table" />;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Catálogos"
         description="Administración de catálogos del sistema"
       />
 
-      <div className="lg:hidden">
-        <Label className="mb-2 block text-xs font-bold text-text-secondary">
-          Catálogo activo
-        </Label>
+      <Field className="lg:hidden">
+        <FieldLabel htmlFor="catalog-kind">Catálogo activo</FieldLabel>
         <Select
+          id="catalog-kind"
+          aria-label="Catálogo activo"
           value={activeTab}
-          onValueChange={(value) => setActiveTab(value as CatalogKey)}
+          onChange={(e) => setActiveTab(e.target.value as CatalogKey)}
         >
-          <SelectTrigger className="h-11 rounded-xl bg-white">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {tabConfig.map((item) => (
-              <SelectItem key={item.key} value={item.key}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          {tabConfig.map((item) => (
+            <option key={item.key} value={item.key}>
+              {item.label}
+            </option>
+          ))}
         </Select>
-      </div>
+      </Field>
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="premium-card hidden self-start overflow-hidden rounded-2xl border border-border bg-white lg:block">
-          <div className="border-b border-border-subtle px-4 py-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-brand-950">
-              <ListTree className="h-4 w-4 text-brand-600" />
-              Tipos de catálogo
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="hidden self-start overflow-hidden rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs lg:block">
+          <div className="flex items-start gap-3 px-5 pt-5 pb-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-secondary-default">
+              <ListTree className="size-5 text-foreground-icon-secondary" aria-hidden />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="m-0 text-headline-semibold text-text-primary">Tipos de catálogo</h2>
+              <p className="text-body-2-regular text-text-tertiary">
+                Selecciona una categoría para administrarla.
+              </p>
             </div>
-            <p className="mt-1 text-xs text-text-muted">
-              Selecciona una categoría para administrarla.
-            </p>
           </div>
-          <nav className="space-y-1 p-2">
+          <nav
+            aria-label="Tipos de catálogo"
+            className="flex flex-col gap-0.5 border-t border-separator-border p-2"
+          >
             {tabConfig.map((item) => {
               const selected = activeTab === item.key;
               return (
                 <button
                   key={item.key}
                   type="button"
+                  aria-current={selected ? "page" : undefined}
                   onClick={() => setActiveTab(item.key)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${selected ? "bg-brand-600 text-white shadow-md shadow-brand-600/20" : "text-text-secondary hover:bg-brand-50 hover:text-brand-800"}`}
+                  className={cx(
+                    "flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                    selected
+                      ? "bg-background-secondary-default text-body-medium text-text-primary"
+                      : "text-body-regular text-text-secondary hover:bg-background-secondary-hover hover:text-text-primary",
+                  )}
                 >
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${selected ? "bg-white" : "bg-brand-200"}`}
+                    aria-hidden
+                    className={cx(
+                      "size-1.5 shrink-0 rounded-full",
+                      selected ? "bg-accent-500" : "bg-foreground-icon-quaternary",
+                    )}
                   />
                   <span className="min-w-0 flex-1">{item.label}</span>
                   <ChevronRight
-                    className={`h-3.5 w-3.5 ${selected ? "text-white/70" : "text-text-disabled"}`}
+                    className={cx(
+                      "size-4 shrink-0 rtl:-scale-x-100",
+                      selected ? "text-foreground-icon-secondary" : "text-foreground-icon-quaternary",
+                    )}
+                    aria-hidden
                   />
                 </button>
               );
@@ -246,47 +264,50 @@ export default function CatalogsPage() {
           </nav>
         </aside>
 
-        <section className="min-w-0 space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.12em] text-brand-600">
+        <section className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-caption-1-semibold tracking-wide text-text-tertiary uppercase">
                 Catálogo
               </p>
-              <h2 className="mt-1 text-xl font-bold text-text-primary">
+              <h2 className="m-0 text-title-3-semibold text-text-primary">
                 {tabConfig.find((item) => item.key === activeTab)?.label}
               </h2>
             </div>
-            <Button onClick={openCreate}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button leadingIcon={Plus} onClick={openCreate}>
               Agregar entrada
             </Button>
           </div>
           <DataTable
             columns={columns}
             data={entries}
+            label={tabConfig.find((item) => item.key === activeTab)?.label}
             emptyTitle="Sin entradas"
             rowActions={(r) => (
               <div className="flex items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => openEdit(r)}
+                <IconButton
+                  icon={Pencil}
+                  size="small"
                   title="Editar"
-                  className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
+                  aria-label="Editar"
+                  onClick={() => openEdit(r)}
+                />
                 <ConfirmDialog
                   trigger={
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={Power}
+                      size="small"
                       title={r.active ? "Desactivar" : "Activar"}
-                      className={`flex h-8 w-8 items-center justify-center rounded-md ${r.active ? "text-text-muted hover:bg-danger-soft hover:text-danger" : "text-text-muted hover:bg-success-soft hover:text-success"}`}
-                    >
-                      <Power className="h-4 w-4" />
-                    </button>
+                      aria-label={r.active ? "Desactivar" : "Activar"}
+                      className={
+                        r.active
+                          ? "hover:text-text-error-primary"
+                          : "hover:text-status-lime-text"
+                      }
+                    />
                   }
                   title={r.active ? "Desactivar entrada" : "Activar entrada"}
-                  description={`¿Confirmar acción sobre &quot;${r.label}&quot;?`}
+                  description={`¿Confirmar acción sobre "${r.label}"?`}
                   destructive={r.active}
                   confirmLabel={r.active ? "Desactivar" : "Activar"}
                   onConfirm={async () => {
@@ -315,7 +336,7 @@ export default function CatalogsPage() {
               {editing ? "Editar entrada" : "Nueva entrada"}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <FormField label="Nombre" required error={errors.label?.message}>
               <Input {...register("label")} placeholder="Nombre" />
             </FormField>
@@ -329,18 +350,18 @@ export default function CatalogsPage() {
                 placeholder="Descripción opcional"
               />
             </FormField>
-            <label className="flex items-center gap-2 text-sm text-text-secondary">
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-body-regular text-text-primary">
               <input
                 type="checkbox"
                 {...register("active")}
-                className="h-4 w-4 rounded border-border-strong accent-brand-600"
+                className="size-4 cursor-pointer rounded accent-accent-500 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
               Activo
             </label>
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setDialogOpen(false)}
               >
                 Cancelar
@@ -366,13 +387,13 @@ function FormField({
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <Label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-text-primary">
+    <Field data-invalid={Boolean(error)}>
+      <FieldLabel>
         {label}
-        {required && <span className="text-danger">*</span>}
-      </Label>
+        {required && <span className="text-text-error-primary">*</span>}
+      </FieldLabel>
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
   );
 }

@@ -1,8 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, RefreshCw, Upload, Check, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  RiCameraLine as Camera,
+  RiRefreshLine as RefreshCw,
+  RiUploadLine as Upload,
+  RiCheckLine as Check,
+  RiCloseLine as X,
+} from '@remixicon/react';
+import { Button } from '@/components/base/buttons/button';
 
 export interface CameraCaptureProps {
   /**
@@ -144,9 +150,9 @@ export function CameraCapture({
   }, [stopStream]);
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <canvas ref={canvasRef} className="hidden" />
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg border border-input bg-muted">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-border-button-default bg-background-secondary-default">
         {previewUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -162,15 +168,17 @@ export function CameraCapture({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
-            <Camera className="h-10 w-10" />
-            <p className="text-sm">Sin fotografía</p>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
+            <span className="grid size-11 place-items-center rounded-full bg-background-primary-default text-foreground-icon-secondary shadow-xs">
+              <Camera className="size-5" aria-hidden />
+            </span>
+            <p className="text-body-medium text-text-tertiary">Sin fotografía</p>
           </div>
         )}
       </div>
 
       {error && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-body-2-medium text-text-error-primary" role="alert">
           {error}
         </p>
       )}
@@ -188,20 +196,20 @@ export function CameraCapture({
           <>
             <Button
               type="button"
-              variant="default"
+              variant="primary"
               onClick={startCamera}
               disabled={disabled}
+              leadingIcon={Camera}
             >
-              <Camera className="mr-2 h-4 w-4" />
               Activar cámara
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => fileInputRef.current?.click()}
               disabled={disabled}
+              leadingIcon={Upload}
             >
-              <Upload className="mr-2 h-4 w-4" />
               Subir archivo
             </Button>
           </>
@@ -209,12 +217,10 @@ export function CameraCapture({
 
         {mode === 'streaming' && (
           <>
-            <Button type="button" onClick={capture} disabled={disabled}>
-              <Camera className="mr-2 h-4 w-4" />
+            <Button type="button" onClick={capture} disabled={disabled} leadingIcon={Camera}>
               Capturar
             </Button>
-            <Button type="button" variant="outline" onClick={cancelCapture}>
-              <X className="mr-2 h-4 w-4" />
+            <Button type="button" variant="secondary" onClick={cancelCapture} leadingIcon={X}>
               Cancelar
             </Button>
           </>
@@ -226,29 +232,27 @@ export function CameraCapture({
               type="button"
               onClick={confirm}
               disabled={disabled || !pendingBlob}
+              leadingIcon={Check}
             >
-              <Check className="mr-2 h-4 w-4" />
               Confirmar {
                 pendingSource === 'CAPTURED' ? 'captura' : 'archivo'
               }
             </Button>
             {mode === 'captured' ? (
-              <Button type="button" variant="outline" onClick={retake}>
-                <RefreshCw className="mr-2 h-4 w-4" />
+              <Button type="button" variant="secondary" onClick={retake} leadingIcon={RefreshCw}>
                 Repetir
               </Button>
             ) : (
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => fileInputRef.current?.click()}
+                leadingIcon={Upload}
               >
-                <Upload className="mr-2 h-4 w-4" />
                 Cambiar archivo
               </Button>
             )}
-            <Button type="button" variant="ghost" onClick={cancelCapture}>
-              <X className="mr-2 h-4 w-4" />
+            <Button type="button" variant="ghost" onClick={cancelCapture} leadingIcon={X}>
               Descartar
             </Button>
           </>

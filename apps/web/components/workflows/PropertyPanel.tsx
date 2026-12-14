@@ -1,9 +1,23 @@
 "use client";
 
-import { Trash2, X } from "lucide-react";
+import {
+  RiDeleteBin6Line as Trash2,
+  RiCloseLine as X,
+  RiCursorLine as Cursor,
+} from "@remixicon/react";
+import { Chip } from "@/components/base/badges/chip";
+import {
+  ScrollFade,
+  useScrollFade,
+} from "@/components/foundations/scroll-fade/scroll-fade";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field as UiField,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -93,43 +107,58 @@ export function PropertyPanel({
   onClose: () => void;
   readOnly?: boolean;
 }) {
+  const fade = useScrollFade();
   return (
-    <aside className="flex w-[340px] shrink-0 flex-col border-l border-border bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h3 className="text-sm font-semibold text-text-primary">
-          Propiedades
+    <aside className="flex w-84 shrink-0 flex-col border-s border-separator-border bg-background-primary-default">
+      <div className="flex items-center justify-between gap-2 border-b border-separator-border px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="m-0 text-headline-semibold text-text-primary">Propiedades</h3>
           {readOnly && (
-            <span className="ml-2 text-xs font-normal text-text-muted">
-              (solo lectura)
-            </span>
+            <Chip variant="caption" color="neutral">
+              Solo lectura
+            </Chip>
           )}
-        </h3>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          <X className="h-4 w-4" />
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          onClick={onClose}
+          aria-label="Cerrar propiedades"
+        >
+          <X className="size-4" aria-hidden />
         </Button>
       </div>
-      <div className="flex-1 overflow-y-auto p-4">
-        {!selectedNode && !selectedEdge && (
-          <p className="text-sm text-text-muted">
-            Selecciona un nodo o arista para editar sus propiedades.
-          </p>
-        )}
-        {selectedNode && selectedNodeId && (
-          <NodeEditor
-            node={selectedNode}
-            onUpdate={(patch) => onUpdateNode(selectedNodeId, patch)}
-            onDelete={() => onDeleteNode(selectedNodeId)}
-            readOnly={readOnly}
-          />
-        )}
-        {selectedEdge && !selectedNode && selectedEdgeId && (
-          <EdgeEditor
-            edge={selectedEdge}
-            onUpdate={(patch) => onUpdateEdge(selectedEdgeId, patch)}
-            onDelete={() => onDeleteEdge(selectedEdgeId)}
-            readOnly={readOnly}
-          />
-        )}
+      <div className="relative min-h-0 flex-1">
+        <div onScroll={fade.onScroll} className="h-full overflow-y-auto p-4">
+          {!selectedNode && !selectedEdge && (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border-button-default px-4 py-8 text-center">
+              <span className="grid size-10 place-items-center rounded-full bg-background-secondary-default text-foreground-icon-secondary shadow-xs">
+                <Cursor className="size-5" aria-hidden />
+              </span>
+              <p className="max-w-56 text-body-2-regular text-text-tertiary">
+                Selecciona un nodo o arista para editar sus propiedades.
+              </p>
+            </div>
+          )}
+          {selectedNode && selectedNodeId && (
+            <NodeEditor
+              node={selectedNode}
+              onUpdate={(patch) => onUpdateNode(selectedNodeId, patch)}
+              onDelete={() => onDeleteNode(selectedNodeId)}
+              readOnly={readOnly}
+            />
+          )}
+          {selectedEdge && !selectedNode && selectedEdgeId && (
+            <EdgeEditor
+              edge={selectedEdge}
+              onUpdate={(patch) => onUpdateEdge(selectedEdgeId, patch)}
+              onDelete={() => onDeleteEdge(selectedEdgeId)}
+              readOnly={readOnly}
+            />
+          )}
+        </div>
+        <ScrollFade progress={fade.progress} surfaceClassName="from-background-primary-default" />
       </div>
     </aside>
   );
@@ -147,12 +176,12 @@ function NodeEditor({
   readOnly?: boolean;
 }) {
   return (
-    <div className="space-y-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <div className="flex flex-col gap-4">
+      <p className="text-caption-1-semibold tracking-wide text-accent-500 uppercase">
         {NODE_TYPE_LABELS[node.type]}
-      </div>
+      </p>
       <Field label="Clave (identificador)">
-        <Input value={node.key} disabled className="font-mono text-xs" />
+        <Input value={node.key} disabled className="font-mono" />
       </Field>
       {node.type !== "START" && node.type !== "END" && (
         <Field label="Nombre">
@@ -194,9 +223,9 @@ function NodeEditor({
       )}
 
       {!readOnly && node.type !== "START" && node.type !== "END" && (
-        <div className="border-t border-border pt-3">
+        <div className="border-t border-separator-border pt-4">
           <Button variant="destructive" size="sm" onClick={onDelete}>
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="size-4" aria-hidden />
             Eliminar nodo
           </Button>
         </div>
@@ -223,7 +252,7 @@ function HumanTaskFields({
     onUpdate({ config: { ...(node.config ?? {}), outcomes: next } });
   };
   return (
-    <div className="space-y-4 rounded-lg border border-border p-3">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border-button-default bg-background-secondary-default p-3">
       <Field label="Asignación">
         <Select
           value={assignment.type}
@@ -275,41 +304,41 @@ function HumanTaskFields({
         </Field>
       )}
 
-      <Field label="Restringir a empresa de la solicitud">
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={assignment.companyScoped ?? false}
-            onCheckedChange={(v) =>
-              setAssignment({ ...assignment, companyScoped: v })
-            }
-          />
-          <span className="text-xs text-text-muted">
+      <label className="flex cursor-pointer items-start justify-between gap-3">
+        <span className="flex flex-col gap-0.5">
+          <span className="text-body-2-medium text-text-primary">
+            Restringir a empresa de la solicitud
+          </span>
+          <span className="text-caption-1-regular text-text-tertiary">
             Solo crea tareas en la empresa del solicitante.
           </span>
-        </div>
-      </Field>
+        </span>
+        <Switch
+          checked={assignment.companyScoped ?? false}
+          onCheckedChange={(v) =>
+            setAssignment({ ...assignment, companyScoped: v })
+          }
+        />
+      </label>
 
-      <div>
-        <p className="mb-1 text-xs font-medium text-text-secondary">
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 text-body-2-medium text-text-secondary">
           Resultados posibles (outcomes)
-        </p>
-        <div className="space-y-1">
-          {OUTCOME_OPTIONS.map((o) => (
-            <label
-              key={o.value}
-              className="flex items-center gap-2 text-xs"
-            >
-              <input
-                type="checkbox"
-                checked={outcomes.includes(o.value)}
-                onChange={() => toggleOutcome(o.value)}
-              />
-              {o.label}
-              <code className="text-text-muted">{o.value}</code>
-            </label>
-          ))}
-        </div>
-      </div>
+        </legend>
+        {OUTCOME_OPTIONS.map((o) => (
+          <label
+            key={o.value}
+            className="flex cursor-pointer items-center gap-2 text-body-2-regular text-text-primary"
+          >
+            <Checkbox
+              checked={outcomes.includes(o.value)}
+              onCheckedChange={() => toggleOutcome(o.value)}
+            />
+            <span className="flex-1">{o.label}</span>
+            <code className="text-caption-2-regular text-text-tertiary">{o.value}</code>
+          </label>
+        ))}
+      </fieldset>
     </div>
   );
 }
@@ -323,7 +352,7 @@ function SystemFields({
 }) {
   const action: SystemAction = node.config?.systemAction ?? "NOOP";
   return (
-    <div className="space-y-4 rounded-lg border border-border p-3">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border-button-default bg-background-secondary-default p-3">
       <Field label="Acción del sistema">
         <Select
           value={action}
@@ -409,7 +438,10 @@ function EdgeEditor({
     }
   };
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
+      <p className="text-caption-1-semibold tracking-wide text-accent-500 uppercase">
+        Arista
+      </p>
       <Field label="Acción">
         <Input
           value={edge.action}
@@ -418,9 +450,9 @@ function EdgeEditor({
             onUpdate({ action: e.target.value as EdgeAction })
           }
         />
-        <p className="mt-1 text-[10px] text-text-muted">
+        <FieldDescription>
           BEGIN (START) · COMPLETE (SYSTEM) · EVALUATE (DECISION) · APPROVE/REJECT/… (HUMAN_TASK) · ver §2.2 del diseño.
-        </p>
+        </FieldDescription>
       </Field>
       <Field label="Prioridad">
         <Input
@@ -431,17 +463,16 @@ function EdgeEditor({
             onUpdate({ priority: Number(e.target.value) || 0 })
           }
         />
-        <p className="mt-1 text-[10px] text-text-muted">
+        <FieldDescription>
           Mayor número = mayor prioridad. Para EVALUATE con varias aristas.
-        </p>
+        </FieldDescription>
       </Field>
       {!readOnly && (
-        <div className="border-t border-border pt-3">
-          <label className="mb-2 flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
+        <div className="flex flex-col gap-3 border-t border-separator-border pt-4">
+          <label className="flex cursor-pointer items-center gap-2 text-body-2-medium text-text-primary">
+            <Checkbox
               checked={isConditional}
-              onChange={toggleCondition}
+              onCheckedChange={toggleCondition}
             />
             Arista condicional (EVALUATE)
           </label>
@@ -454,8 +485,8 @@ function EdgeEditor({
         </div>
       )}
       {!readOnly && (
-        <Button variant="destructive" size="sm" onClick={onDelete}>
-          <Trash2 className="h-4 w-4" />
+        <Button variant="destructive" size="sm" className="self-start" onClick={onDelete}>
+          <Trash2 className="size-4" aria-hidden />
           Eliminar arista
         </Button>
       )}
@@ -471,9 +502,9 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1">
-      <Label className="text-xs font-medium text-text-secondary">{label}</Label>
+    <UiField>
+      <FieldLabel>{label}</FieldLabel>
       {children}
-    </div>
+    </UiField>
   );
 }

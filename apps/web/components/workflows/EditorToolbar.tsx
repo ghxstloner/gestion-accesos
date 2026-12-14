@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import {
-  ArrowLeft,
-  Save,
-  Send,
-  AlertCircle,
-  Loader2,
-  Lock,
-} from "lucide-react";
+  RiArrowLeftLine as ArrowLeft,
+  RiSaveLine as Save,
+  RiSendPlaneLine as Send,
+  RiErrorWarningLine as AlertCircle,
+  RiLoader4Line as Loader2,
+  RiLockLine as Lock,
+} from "@remixicon/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/shared/StatusBadge";
 import { ValidationSummary } from "./ValidationSummary";
@@ -44,42 +44,44 @@ export function EditorToolbar({
   onPublish: () => void;
 }) {
   return (
-    <div className="space-y-3 border-b border-border bg-surface px-4 py-3">
+    <div className="flex flex-col gap-3 border-b border-separator-border px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Button asChild variant="ghost" size="sm">
             <Link href="/workflows">
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="size-4" aria-hidden />
               Volver
             </Link>
           </Button>
-          <div>
-            <h1 className="text-lg font-semibold text-text-primary">{title}</h1>
-            <p className="text-xs text-text-muted">{versionLabel}</p>
+          <span className="hidden h-6 w-px bg-separator-border sm:block" aria-hidden />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h1 className="m-0 truncate text-headline-semibold text-text-primary">{title}</h1>
+            <p className="text-body-2-regular text-text-tertiary">{versionLabel}</p>
           </div>
           {dirty && (
             <Badge tone="warning">
-              <AlertCircle className="mr-1 h-3 w-3" />
+              <AlertCircle className="size-3.5" aria-hidden />
               Cambios sin guardar
             </Badge>
           )}
           {readOnly && (
             <Badge tone="neutral">
-              <Lock className="mr-1 h-3 w-3" />
+              <Lock className="size-3.5" aria-hidden />
               Solo lectura
             </Badge>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!readOnly && (
             <Button
+              variant="secondary"
               onClick={onSave}
               disabled={saving || !dirty || !validationValid}
             >
               {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (
-                <Save className="h-4 w-4" />
+                <Save className="size-4" aria-hidden />
               )}
               {saving ? "Guardando…" : "Guardar borrador"}
             </Button>
@@ -98,9 +100,9 @@ export function EditorToolbar({
               }
             >
               {publishing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden />
               ) : (
-                <Send className="h-4 w-4" />
+                <Send className="size-4" aria-hidden />
               )}
               Publicar
             </Button>

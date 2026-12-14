@@ -1,36 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
-  IdCard,
-  Printer,
-  RefreshCw,
-  Recycle,
-  ShieldAlert,
-  Ban,
-} from 'lucide-react';
+  RiArrowLeftLine,
+  RiIdCardLine,
+  RiPrinterLine,
+  RiRefreshLine,
+  RiRecycleLine,
+  RiShieldCrossLine,
+  RiForbidLine,
+  RiFileList3Line,
+  RiCameraLine,
+  RiHistoryLine,
+  RiSettings3Line,
+  RiImageLine,
+} from '@remixicon/react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { PageSkeleton } from '@/components/shared/LoadingSkeletons';
-import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { Button } from '@/components/base/buttons/button';
+import { Chip } from '@/components/base/badges/chip';
+import { Tabs, TabList, Tab, TabPanel } from '@/components/base/tabs/tabs';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field as FormField, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
+import { cx } from '@/utils/cx';
 import {
   useAttachCredentialPhotoMutation,
   useCredentialEventsQuery,
@@ -51,6 +55,51 @@ import { PrintPreview } from '@/components/dashboard/PrintPreview';
 
 const TERMINAL_STATUSES = new Set(['DELIVERED', 'REVOKED', 'EXPIRED', 'CANCELLED']);
 
+const STATUS_CHIP: Record<string, 'yellow' | 'blue' | 'purple' | 'lime' | 'rose' | 'neutral'> = {
+  PENDING_PRODUCTION: 'yellow',
+  IN_PRODUCTION: 'blue',
+  READY_FOR_DELIVERY: 'purple',
+  DELIVERED: 'lime',
+  SUSPENDED: 'yellow',
+  REVOKED: 'rose',
+  EXPIRED: 'neutral',
+  CANCELLED: 'neutral',
+};
+
+/** BoardUI card surface with a title row (reference `Panel`). */
+function Panel({
+  title,
+  description,
+  children,
+  className,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cx(
+        'flex min-w-0 flex-col rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs',
+        className,
+      )}
+    >
+      {title && (
+        <header className="flex flex-col gap-0.5 px-5 pt-5 pb-4">
+          <h2 className="m-0 text-headline-semibold text-text-primary">{title}</h2>
+          {description && (
+            <p className="text-body-2-regular text-text-tertiary">{description}</p>
+          )}
+        </header>
+      )}
+      <div className={cx('flex min-w-0 flex-col gap-4 px-5 pb-5', !title && 'pt-5')}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export default function CredentialWorkspacePage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -67,55 +116,78 @@ export default function CredentialWorkspacePage() {
   }
 
   const isTerminal = TERMINAL_STATUSES.has(credential.status);
+  const statusLabel = CREDENTIAL_STATUS_LABELS[credential.status] ?? credential.status;
 
   return (
-    <div className="space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => router.push('/issuance')}
-        className="mb-2"
-      >
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Volver a la cola de emisión
-      </Button>
+    <div className="flex flex-col gap-6">
+      <div>
+        <Button
+          variant="ghost"
+          size="small"
+          leadingIcon={RiArrowLeftLine}
+          onClick={() => router.push('/issuance')}
+        >
+          Volver a la cola de emisión
+        </Button>
+      </div>
       <PageHeader
         title={`Credencial ${credential.credentialNumber}`}
-        description={`Estado: ${CREDENTIAL_STATUS_LABELS[credential.status] ?? credential.status}`}
+        description={`Estado: ${statusLabel}`}
+        actions={
+          <Chip
+            variant="caption"
+            color={STATUS_CHIP[credential.status] ?? 'neutral'}
+            data-status={credential.status}
+          >
+            {statusLabel}
+          </Chip>
+        }
       />
 
-      <Tabs defaultValue="overview">
-        <TabsList className="flex h-auto flex-wrap">
-          <TabsTrigger value="overview">Resumen</TabsTrigger>
-          <TabsTrigger value="photo">Fotografía</TabsTrigger>
-          <TabsTrigger value="print">Imprimir</TabsTrigger>
-          <TabsTrigger value="events">Eventos</TabsTrigger>
-          <TabsTrigger value="operations">Operaciones</TabsTrigger>
-        </TabsList>
+      <Tabs defaultSelectedKey="overview" className="gap-5">
+        <div className="overflow-x-auto">
+          <TabList aria-label="Espacio de emisión">
+            <Tab id="overview" icon={RiFileList3Line}>
+              Resumen
+            </Tab>
+            <Tab id="photo" icon={RiCameraLine}>
+              Fotografía
+            </Tab>
+            <Tab id="print" icon={RiPrinterLine}>
+              Imprimir
+            </Tab>
+            <Tab id="events" icon={RiHistoryLine}>
+              Eventos
+            </Tab>
+            <Tab id="operations" icon={RiSettings3Line}>
+              Operaciones
+            </Tab>
+          </TabList>
+        </div>
 
-        <TabsContent value="overview">
+        <TabPanel id="overview">
           <OverviewPanel credential={credential} />
-        </TabsContent>
+        </TabPanel>
 
-        <TabsContent value="photo">
+        <TabPanel id="photo">
           <PhotoPanel credential={credential} reuseCandidate={reuseCandidate} />
-        </TabsContent>
+        </TabPanel>
 
-        <TabsContent value="print">
+        <TabPanel id="print">
           <PrintPreview credentialId={credential.id} />
-        </TabsContent>
+        </TabPanel>
 
-        <TabsContent value="events">
+        <TabPanel id="events">
           <EventsPanel events={events} />
-        </TabsContent>
+        </TabPanel>
 
-        <TabsContent value="operations">
+        <TabPanel id="operations">
           <OperationsPanel
             credential={credential}
             isTerminal={isTerminal}
             onOpenReplace={() => setReplaceOpen(true)}
           />
-        </TabsContent>
+        </TabPanel>
       </Tabs>
 
       <ReplaceDialog
@@ -129,17 +201,24 @@ export default function CredentialWorkspacePage() {
   );
 }
 
-function Field({
+function DetailItem({
   label,
   value,
+  wide,
 }: {
   label: string;
-  value: React.ReactNode;
+  value: ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <div className="space-y-1">
-      <Label className="text-xs text-text-muted">{label}</Label>
-      <p className="text-sm">{value || '—'}</p>
+    <div
+      className={cx(
+        'flex min-w-0 flex-col gap-0.5 rounded-2xl bg-background-secondary-default px-4 py-3',
+        wide && 'md:col-span-2',
+      )}
+    >
+      <dt className="text-body-2-medium text-text-tertiary">{label}</dt>
+      <dd className="m-0 text-body-regular break-words text-text-primary">{value || '—'}</dd>
     </div>
   );
 }
@@ -171,40 +250,38 @@ function OverviewPanel({
     return area ? `${area.code} — ${area.label}` : id;
   };
   return (
-    <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-surface p-4 md:grid-cols-2">
-      <Field label="N° de credencial" value={credential.credentialNumber} />
-      <Field label="Código de tarjeta" value={credential.cardCode} />
-      <Field label="Titular" value={credential.holderName} />
-      <Field label="Tipo" value={CREDENTIAL_TYPE_LABELS[credential.credentialType] ?? credential.credentialType} />
-      <Field label="Emisión" value={formatDateTime(credential.issuedAt)} />
-      <Field label="Vencimiento" value={formatDate(credential.expiresAt)} />
-      <Field
-        label="Producción"
-        value={formatDateTime(credential.producedAt)}
-      />
-      <Field
-        label="Lista para entrega"
-        value={formatDateTime(credential.readyAt)}
-      />
-      <Field
-        label="Retiro asignado"
-        value={
-          credential.pickupScheduledAt
-            ? `${formatDate(credential.pickupScheduledAt)} — ${credential.pickupLocation ?? 'Ventanilla 3'}`
-            : null
-        }
-      />
-      <Field
-        label="Entrega"
-        value={formatDateTime(credential.deliveredAt)}
-      />
-      <Field label="Estado" value={CREDENTIAL_STATUS_LABELS[credential.status] ?? credential.status} />
-      <div className="md:col-span-2">
-        <Field
+    <Panel title="Resumen de la credencial">
+      <dl className="m-0 grid grid-cols-1 gap-2 md:grid-cols-2">
+        <DetailItem label="N° de credencial" value={credential.credentialNumber} />
+        <DetailItem label="Código de tarjeta" value={credential.cardCode} />
+        <DetailItem label="Titular" value={credential.holderName} />
+        <DetailItem
+          label="Tipo"
+          value={CREDENTIAL_TYPE_LABELS[credential.credentialType] ?? credential.credentialType}
+        />
+        <DetailItem label="Emisión" value={formatDateTime(credential.issuedAt)} />
+        <DetailItem label="Vencimiento" value={formatDate(credential.expiresAt)} />
+        <DetailItem label="Producción" value={formatDateTime(credential.producedAt)} />
+        <DetailItem label="Lista para entrega" value={formatDateTime(credential.readyAt)} />
+        <DetailItem
+          label="Retiro asignado"
+          value={
+            credential.pickupScheduledAt
+              ? `${formatDate(credential.pickupScheduledAt)} — ${credential.pickupLocation ?? 'Ventanilla 3'}`
+              : null
+          }
+        />
+        <DetailItem label="Entrega" value={formatDateTime(credential.deliveredAt)} />
+        <DetailItem
+          label="Estado"
+          value={CREDENTIAL_STATUS_LABELS[credential.status] ?? credential.status}
+        />
+        <DetailItem
+          wide
           label="Zonas autorizadas"
           value={
             credential.authorizedZones && credential.authorizedZones.length ? (
-              <ul className="list-disc space-y-1 pl-5 text-sm">
+              <ul className="m-0 flex list-disc flex-col gap-1 ps-5">
                 {credential.authorizedZones.map((zone) => (
                   <li key={zone}>{zoneLabel(zone)}</li>
                 ))}
@@ -212,11 +289,9 @@ function OverviewPanel({
             ) : null
           }
         />
-      </div>
-      <div className="md:col-span-2">
-        <Field label="Observaciones" value={credential.observations} />
-      </div>
-    </div>
+        <DetailItem wide label="Observaciones" value={credential.observations} />
+      </dl>
+    </Panel>
   );
 }
 
@@ -255,61 +330,61 @@ function PhotoPanel({
   );
 
   return (
-    <div className="grid gap-6 rounded-xl border border-border bg-surface p-4 md:grid-cols-2">
-      <div>
-        <h3 className="mb-3 font-medium">Capturar / Subir fotografía</h3>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <Panel title="Capturar / Subir fotografía">
         <CameraCapture
           onCapture={handleCapture}
           disabled={attachPhoto.isPending}
           existingPreviewUrl={currentPhoto ?? undefined}
         />
-      </div>
-      <div className="space-y-4">
-        <div>
-          <h3 className="mb-2 font-medium">Reutilizar foto anterior</h3>
+      </Panel>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Panel title="Reutilizar foto anterior">
           {reuseCandidate ? (
-            <div className="rounded-lg border border-input bg-muted/30 p-4 text-sm">
-              <p>
+            <div className="flex flex-col items-start gap-3 rounded-2xl bg-background-secondary-default px-4 py-3">
+              <p className="text-body-regular text-text-secondary">
                 Existe una fotografía capturada el{' '}
-                <strong>{formatDateTime(reuseCandidate.capturedAt)}</strong> en
-                la credencial{' '}
-                <code className="rounded bg-muted px-1">
+                <strong className="text-body-medium text-text-primary">
+                  {formatDateTime(reuseCandidate.capturedAt)}
+                </strong>{' '}
+                en la credencial{' '}
+                <code className="rounded-md bg-background-tertiary-default px-1 text-body-2-medium text-text-primary">
                   {reuseCandidate.credentialId}
                 </code>
                 .
               </p>
               <Button
-                className="mt-3"
-                size="sm"
-                variant="outline"
+                size="small"
+                variant="secondary"
+                leadingIcon={RiRecycleLine}
                 onClick={handleReuse}
                 disabled={reusePhoto.isPending}
               >
-                <Recycle className="mr-2 h-4 w-4" />
                 Reutilizar
               </Button>
             </div>
           ) : (
-            <p className="text-sm text-text-muted">
+            <p className="text-body-regular text-text-tertiary">
               No hay fotografía previa reutilizable para este titular.
             </p>
           )}
-        </div>
-        <div className="border-t border-border pt-3">
-          <h3 className="mb-2 font-medium">Foto actual</h3>
+        </Panel>
+        <Panel title="Foto actual">
           {currentPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={currentPhoto}
               alt="Foto actual"
-              className="h-48 rounded-lg border border-input object-cover"
+              className="h-48 w-fit rounded-2xl border border-border-button-default object-cover"
             />
           ) : (
-            <p className="text-sm text-text-muted">
-              Aún no se ha adjuntado ninguna fotografía.
-            </p>
+            <EmptyState
+              icon={RiImageLine}
+              title="Sin fotografía"
+              description="Aún no se ha adjuntado ninguna fotografía."
+            />
           )}
-        </div>
+        </Panel>
       </div>
     </div>
   );
@@ -338,34 +413,49 @@ function EventsPanel({
   };
   if (!events.length) {
     return (
-      <p className="text-sm text-text-muted">
-        Esta credencial todavía no registra eventos.
-      </p>
+      <EmptyState
+        icon={RiHistoryLine}
+        title="Sin eventos"
+        description="Esta credencial todavía no registra eventos."
+      />
     );
   }
   return (
-    <ol className="space-y-2">
-      {events.map((event) => (
-        <li
-          key={event.id}
-          className="rounded-lg border border-border bg-surface p-3 text-sm"
-        >
-          <div className="flex justify-between">
-            <span className="font-medium">{CREDENTIAL_EVENT_LABELS[event.eventType] ?? event.eventType}</span>
-            <span className="text-xs text-text-muted">
-              {formatDateTime(event.occurredAt)}
-            </span>
-          </div>
-          <p className="text-xs text-text-muted">
-            {status(event.fromStatus)} → {status(event.toStatus)} · por{' '}
-            {actor(event.actorUserId)}
-          </p>
-          {event.comment && (
-            <p className="mt-1 text-xs">{event.comment}</p>
-          )}
-        </li>
-      ))}
-    </ol>
+    <Panel title="Eventos de la credencial">
+      <ol className="m-0 flex list-none flex-col p-0">
+        {events.map((event, i) => (
+          <li key={event.id} className="relative flex gap-3 pb-4 last:pb-0">
+            {i < events.length - 1 && (
+              <span
+                aria-hidden
+                className="absolute start-[5px] top-4 bottom-0 w-px bg-separator-border"
+              />
+            )}
+            <span
+              aria-hidden
+              className="mt-1.5 size-2.5 shrink-0 rounded-full bg-accent-500 ring-2 ring-background-primary-default"
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-body-medium text-text-primary">
+                  {CREDENTIAL_EVENT_LABELS[event.eventType] ?? event.eventType}
+                </span>
+                <span className="text-caption-1-medium text-text-tertiary tabular-nums">
+                  {formatDateTime(event.occurredAt)}
+                </span>
+              </div>
+              <p className="text-body-2-regular text-text-tertiary">
+                {status(event.fromStatus)} → {status(event.toStatus)} · por{' '}
+                {actor(event.actorUserId)}
+              </p>
+              {event.comment && (
+                <p className="text-body-2-regular text-text-secondary">{event.comment}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 
@@ -389,16 +479,15 @@ function OperationsPanel({
     );
 
   return (
-    <div className="grid gap-4 rounded-xl border border-border bg-surface p-4 md:grid-cols-2">
-      <div>
-        <h3 className="mb-3 font-medium">Transiciones de producción</h3>
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <Panel title="Transiciones de producción">
         <div className="flex flex-wrap gap-2">
           <Button
-            size="sm"
+            size="small"
+            leadingIcon={RiIdCardLine}
             onClick={() => run('start_production', 'Producción iniciada')}
             disabled={transition.isPending || credential.status !== 'PENDING_PRODUCTION'}
           >
-            <IdCard className="mr-2 h-4 w-4" />
             Iniciar producción
           </Button>
           <MarkReadyButton
@@ -407,32 +496,32 @@ function OperationsPanel({
           />
           {credential.status === 'SUSPENDED' && (
             <Button
-              size="sm"
-              variant="outline"
+              size="small"
+              variant="secondary"
+              leadingIcon={RiRefreshLine}
               onClick={() => run('reactivate', 'Reactivada')}
               disabled={transition.isPending}
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
               Reactivar
             </Button>
           )}
         </div>
-      </div>
-      <div>
-        <h3 className="mb-3 font-medium">Acciones disciplinarias / reposición</h3>
+      </Panel>
+      <Panel title="Acciones disciplinarias / reposición">
         <div className="flex flex-wrap gap-2">
           <Button
-            size="sm"
-            variant="outline"
+            size="small"
+            variant="secondary"
+            leadingIcon={RiShieldCrossLine}
             onClick={() => run('suspend', 'Credencial suspendida')}
             disabled={transition.isPending || credential.status === 'SUSPENDED' || isTerminal}
           >
-            <ShieldAlert className="mr-2 h-4 w-4" />
             Suspender
           </Button>
           <Button
-            size="sm"
-            variant="destructive"
+            size="small"
+            variant="danger"
+            leadingIcon={RiForbidLine}
             onClick={() => run('revoke', 'Credencial revocada')}
             disabled={
               transition.isPending ||
@@ -440,11 +529,10 @@ function OperationsPanel({
               credential.status === 'CANCELLED'
             }
           >
-            <Ban className="mr-2 h-4 w-4" />
             Revocar
           </Button>
           <Button
-            size="sm"
+            size="small"
             variant="ghost"
             onClick={() => run('cancel', 'Credencial cancelada')}
             disabled={
@@ -456,16 +544,16 @@ function OperationsPanel({
             Cancelar
           </Button>
           <Button
-            size="sm"
+            size="small"
             variant="secondary"
+            leadingIcon={RiPrinterLine}
             onClick={onOpenReplace}
             disabled={transition.isPending || isTerminal}
           >
-            <Printer className="mr-2 h-4 w-4" />
             Reponer
           </Button>
         </div>
-      </div>
+      </Panel>
     </div>
   );
 }
@@ -480,9 +568,7 @@ function ReplaceDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form: { reason: string; cardCode: string };
-  setForm: React.Dispatch<
-    React.SetStateAction<{ reason: string; cardCode: string }>
-  >;
+  setForm: Dispatch<SetStateAction<{ reason: string; cardCode: string }>>;
   credentialId: string;
 }) {
   const replace = useReplaceCredentialMutation(credentialId);
@@ -491,34 +577,38 @@ function ReplaceDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Reponer credencial</DialogTitle>
+          <DialogDescription>
+            La credencial actual será revocada y se creará una nueva con un número
+            correlativo. La fotografía se mantendrá automáticamente.
+          </DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-text-muted">
-          La credencial actual será revocada y se creará una nueva con un número
-          correlativo. La fotografía se mantendrá automáticamente.
-        </p>
-        <div className="space-y-3">
-          <div>
-            <Label>Motivo *</Label>
+        <div className="flex flex-col gap-4">
+          <FormField>
+            <FieldLabel htmlFor="replace-reason">Motivo *</FieldLabel>
             <Textarea
+              id="replace-reason"
               value={form.reason}
               onChange={(e) =>
                 setForm((value) => ({ ...value, reason: e.target.value }))
               }
               placeholder="Pérdida, robo, daño físico..."
             />
-          </div>
-          <div>
-            <Label>Código de nueva tarjeta (opcional)</Label>
+          </FormField>
+          <FormField>
+            <FieldLabel htmlFor="replace-card-code">
+              Código de nueva tarjeta (opcional)
+            </FieldLabel>
             <Input
+              id="replace-card-code"
               value={form.cardCode}
               onChange={(e) =>
                 setForm((value) => ({ ...value, cardCode: e.target.value }))
               }
             />
-          </div>
+          </FormField>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
           <Button

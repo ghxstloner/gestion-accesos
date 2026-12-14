@@ -1,20 +1,14 @@
 'use client';
 
 import {
-  IdCard,
-  Building2,
-  MapPin,
-  Calendar,
-  ShieldAlert,
-  User,
-} from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+  RiIdCardLine as IdCard,
+  RiBuilding2Line as Building2,
+  RiMapPinLine as MapPin,
+  RiCalendarLine as Calendar,
+  RiShieldCrossLine as ShieldAlert,
+  RiUserLine as User,
+} from '@remixicon/react';
+import { Modal, ModalBody, ModalHeader } from '@/components/base/modal/modal';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ZONE_COLOR_META, formatDate } from '@/lib/constants';
 import type { AccessRequest, RequestParticipantView } from '@/lib/types';
@@ -30,7 +24,7 @@ export interface CredentialViewProps {
 }
 
 /**
- * Visual rendering of an issued credential (carné). Opens in a Dialog so it
+ * Visual rendering of an issued credential (carné). Opens in a BoardUI Modal so it
  * can be reused from the request detail page and the issuance list. When the
  * credential hasn't been generated yet (status < LISTA_PARA_ENTREGA) the
  * number is hidden and a helpful notice is shown.
@@ -55,30 +49,23 @@ export function CredentialView({
   const typeLabel = REQUEST_TYPE_LABELS[request.type] ?? request.type;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-w-md"
-        aria-describedby="credential-desc"
-      >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <IdCard className="h-5 w-5 text-brand-600" />
-            Credencial {cardNumber ?? ''}
-          </DialogTitle>
-          <DialogDescription id="credential-desc">
-            Vista de la credencial generada para esta solicitud.
-          </DialogDescription>
-        </DialogHeader>
-
+    <Modal isOpen={open} onOpenChange={onOpenChange} size="md">
+      <ModalHeader
+        icon={IdCard}
+        title={`Credencial ${cardNumber ?? ''}`.trim()}
+        description="Vista de la credencial generada para esta solicitud."
+        closeLabel="Cerrar"
+      />
+      <ModalBody className="pb-1">
         {!isReady ? (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center">
-            <p className="text-sm text-text-muted">
+          <div className="rounded-3xl border border-dashed border-border-button-default px-6 py-10 text-center">
+            <p className="text-body-regular text-text-tertiary">
               La credencial aún no ha sido generada. Estará disponible cuando la
-              solicitud pase a estado <strong>Lista para entrega</strong>.
+              solicitud pase a estado <strong className="text-text-primary">Lista para entrega</strong>.
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="flex flex-col gap-4">
             {/* The credential paper */}
             <div className="overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50 to-white shadow-sm">
               <div className="flex items-center justify-between bg-brand-700 px-4 py-3 text-white">
@@ -139,12 +126,12 @@ export function CredentialView({
             </div>
 
             {/* Zones summary */}
-            <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <div className="flex flex-col gap-2">
+              <p className="text-caption-1-semibold tracking-wide text-text-tertiary uppercase">
                 Zonas autorizadas
               </p>
               {request.zones.length === 0 ? (
-                <p className="text-sm text-text-muted">Sin zonas definidas.</p>
+                <p className="text-body-2-regular text-text-tertiary">Sin zonas definidas.</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {request.zones.map((z) => {
@@ -152,7 +139,7 @@ export function CredentialView({
                     return (
                       <span
                         key={`${z.zoneColor}-${z.areaCode}`}
-                        className="rounded-md border px-2 py-0.5 text-xs"
+                        className="inline-flex items-center rounded-md border px-1.5 py-1 text-caption-1-medium"
                         style={{
                           backgroundColor: meta?.soft,
                           color: meta?.hex,
@@ -168,9 +155,9 @@ export function CredentialView({
             </div>
 
             {/* Status footer */}
-            <div className="flex items-center justify-between rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs">
-              <span className="flex items-center gap-1 text-text-muted">
-                <Calendar className="h-3.5 w-3.5" />
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-background-secondary-default px-4 py-3">
+              <span className="flex items-center gap-1.5 text-body-2-medium text-text-secondary">
+                <Calendar className="size-4 text-foreground-icon-secondary" aria-hidden />
                 {request.issuance?.deliveredAt
                   ? `Entregada el ${formatDate(request.issuance.deliveredAt)}`
                   : 'Pendiente de entrega'}
@@ -178,14 +165,14 @@ export function CredentialView({
               <StatusBadge status={request.status} />
             </div>
 
-            <p className="flex items-center gap-1 text-[11px] text-text-disabled">
-              <MapPin className="h-3 w-3" />
+            <p className="flex items-center gap-1.5 text-caption-1-regular text-text-tertiary">
+              <MapPin className="size-3.5" aria-hidden />
               Vista previa digital — la validez depende del estado registrado en el sistema.
             </p>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+      </ModalBody>
+    </Modal>
   );
 }
 

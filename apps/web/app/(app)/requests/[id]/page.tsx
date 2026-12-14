@@ -1,25 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
-  User,
-  Building2,
-  Car,
-  Wrench,
-  MapPin,
-  FileText,
-  ShieldCheck,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  RotateCcw,
-  Send,
-  IdCard,
-  PackageCheck,
-  CalendarCheck,
-} from "lucide-react";
+  RiArrowLeftLine,
+  RiUserLine,
+  RiBuilding2Line,
+  RiCarLine,
+  RiToolsLine,
+  RiMapPinLine,
+  RiFileTextLine,
+  RiShieldCheckLine,
+  RiTimeLine,
+  RiCheckboxCircleLine,
+  RiCloseCircleLine,
+  RiArrowGoBackLine,
+  RiSendPlaneLine,
+  RiIdCardLine,
+  RiInboxArchiveLine,
+  RiCalendarCheckLine,
+  RiHistoryLine,
+  RiTeamLine,
+  RiInformationLine,
+  RiMailLine,
+  RiCalendarLine,
+} from "@remixicon/react";
 import { useSgaStore } from "@/lib/store";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
@@ -28,8 +33,10 @@ import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { CredentialView } from "@/components/shared/CredentialView";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/base/buttons/button";
+import { UserAvatar } from "@/components/shared/UserAvatar";
+import { Chip } from "@/components/base/badges/chip";
+import { Tabs, TabList, Tab, TabPanel } from "@/components/base/tabs/tabs";
 import {
   ZONE_COLOR_META,
   formatDate,
@@ -58,6 +65,22 @@ import {
   useActiveDocumentTypes,
 } from "@/lib/catalog-hooks";
 import { toAccessRequest } from "@/lib/request-mapping";
+import { cx } from "@/utils/cx";
+
+type IconComponent = ComponentType<{
+  className?: string;
+  "aria-hidden"?: boolean | "true" | "false";
+}>;
+
+/** Timeline dot tint per request-status tone (reference TimelineItem recipe). */
+const TONE_CLASS: Record<string, string> = {
+  neutral: "bg-background-tertiary-default text-text-secondary",
+  info: "bg-status-blue-background text-status-blue-text",
+  warning: "bg-status-yellow-background text-status-yellow-text",
+  success: "bg-status-lime-background text-status-lime-text",
+  danger: "bg-status-rose-background text-status-rose-text",
+  brand: "bg-status-purple-background text-status-purple-text",
+};
 
 export default function RequestDetailPage() {
   const params = useParams();
@@ -100,12 +123,22 @@ export default function RequestDetailPage() {
 
   if (!request) {
     return (
-      <div className="space-y-6">
-        <Button variant="outline" onClick={() => router.push("/requests")}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Volver
-        </Button>
-        <p className="text-sm text-text-muted">Solicitud no encontrada.</p>
+      <div className="flex flex-col gap-6">
+        <div>
+          <Button
+            variant="ghost"
+            size="small"
+            leadingIcon={RiArrowLeftLine}
+            onClick={() => router.push("/requests")}
+          >
+            Volver
+          </Button>
+        </div>
+        <EmptyState
+          icon={RiFileTextLine}
+          title="Solicitud no encontrada"
+          description="Puede que haya sido eliminada o que no tengas acceso a ella."
+        />
       </div>
     );
   }
@@ -138,39 +171,51 @@ export default function RequestDetailPage() {
       request.status === "ENTREGADA" ||
       !!request.issuance.cardNumber);
 
+  const showIssuance =
+    request.status === "ENTREGADA" ||
+    request.status === "EN_CONFECCION" ||
+    request.status === "LISTA_PARA_ENTREGA";
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
+      <div>
+        <Button
+          variant="ghost"
+          size="small"
+          leadingIcon={RiArrowLeftLine}
+          onClick={() => router.push("/requests")}
+        >
+          Volver
+        </Button>
+      </div>
+
       <PageHeader
         title={request.number}
         description={request.reason}
         actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => router.push("/requests")}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Volver
-            </Button>
+          <>
             {canEdit && (
               <Button
-                variant="outline"
+                variant="secondary"
+                leadingIcon={RiArrowGoBackLine}
                 onClick={() => router.push(`/requests/new?edit=${request.id}`)}
               >
-                <RotateCcw className="mr-2 h-4 w-4" />
                 Editar
               </Button>
             )}
             {canViewCredential && (
-              <Button variant="outline" onClick={() => setCredentialOpen(true)}>
-                <IdCard className="mr-2 h-4 w-4" />
+              <Button
+                variant="secondary"
+                leadingIcon={RiIdCardLine}
+                onClick={() => setCredentialOpen(true)}
+              >
                 Ver credencial
               </Button>
             )}
             {canSubmit && (
               <ConfirmDialog
                 trigger={
-                  <Button>
-                    <Send className="mr-2 h-4 w-4" />
-                    Enviar solicitud
-                  </Button>
+                  <Button leadingIcon={RiSendPlaneLine}>Enviar solicitud</Button>
                 }
                 title="Enviar solicitud"
                 description="¿Confirma el envío de la solicitud para su revisión?"
@@ -183,75 +228,78 @@ export default function RequestDetailPage() {
                 }}
               />
             )}
-          </div>
+          </>
         }
       />
 
-      {/* Header card */}
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
+      {/* Summary card */}
+      <section
+        aria-label="Resumen de la solicitud"
+        className="flex flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <RequestTypeBadge type={request.type} />
           <StatusBadge status={request.status} />
-          <span className="text-xs text-text-muted">
+          <span className="text-body-2-regular text-text-tertiary">
             Creada el {formatDate(request.createdAt)}
           </span>
         </div>
-        <div className="flex items-center gap-4 text-sm">
-          <div>
-            <p className="text-xs text-text-muted">Solicitante</p>
-            <p className="font-medium text-text-primary">
+        <dl className="m-0 flex flex-wrap items-center gap-6">
+          <div className="flex flex-col gap-0.5">
+            <dt className="text-caption-1-medium text-text-tertiary">Solicitante</dt>
+            <dd className="m-0 text-body-medium text-text-primary">
               {createdBy ? `${createdBy.firstName} ${createdBy.lastName}` : "—"}
-            </p>
+            </dd>
           </div>
           {assignedTo && (
-            <div>
-              <p className="text-xs text-text-muted">Responsable</p>
-              <p className="font-medium text-text-primary">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-caption-1-medium text-text-tertiary">Responsable</dt>
+              <dd className="m-0 text-body-medium text-text-primary">
                 {assignedTo.firstName} {assignedTo.lastName}
-              </p>
+              </dd>
             </div>
           )}
-        </div>
-      </div>
+        </dl>
+      </section>
 
-      <Tabs defaultValue="info">
-        <TabsList className="flex h-auto flex-wrap gap-1 bg-surface-muted p-1">
-          <TabsTrigger value="info" className="text-xs">
-            Información
-          </TabsTrigger>
-          <TabsTrigger value="beneficiaries" className="text-xs">
-            Beneficiarios
-          </TabsTrigger>
-          <TabsTrigger value="access" className="text-xs">
-            Accesos
-          </TabsTrigger>
-          <TabsTrigger value="documents" className="text-xs">
-            Documentos
-          </TabsTrigger>
-          <TabsTrigger value="history" className="text-xs">
-            Historial
-          </TabsTrigger>
-          {request.status === "ENTREGADA" ||
-          request.status === "EN_CONFECCION" ||
-          request.status === "LISTA_PARA_ENTREGA" ? (
-            <TabsTrigger value="issuance" className="text-xs">
-              Emisión
-            </TabsTrigger>
-          ) : null}
-        </TabsList>
+      <Tabs defaultSelectedKey="info" className="gap-5">
+        <div className="overflow-x-auto">
+          <TabList aria-label="Secciones de la solicitud">
+            <Tab id="info" icon={RiInformationLine}>
+              Información
+            </Tab>
+            <Tab id="beneficiaries" icon={RiTeamLine}>
+              Beneficiarios
+            </Tab>
+            <Tab id="access" icon={RiMapPinLine}>
+              Accesos
+            </Tab>
+            <Tab id="documents" icon={RiFileTextLine}>
+              Documentos
+            </Tab>
+            <Tab id="history" icon={RiHistoryLine}>
+              Historial
+            </Tab>
+            {showIssuance ? (
+              <Tab id="issuance" icon={RiIdCardLine}>
+                Emisión
+              </Tab>
+            ) : null}
+          </TabList>
+        </div>
 
         {/* Info tab */}
-        <TabsContent value="info" className="mt-4">
-          <div className="grid gap-6 lg:grid-cols-2">
+        <TabPanel id="info">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <DetailSection title="Información general">
-              <dl className="space-y-3">
+              <dl className="m-0 flex flex-col gap-2">
                 <InfoRow
-                  icon={Building2}
+                  icon={RiBuilding2Line}
                   label="Empresa"
                   value={company?.tradeName ?? "—"}
                 />
                 <InfoRow
-                  icon={ShieldCheck}
+                  icon={RiShieldCheckLine}
                   label="Firmante autorizado"
                   value={
                     signerUser
@@ -261,7 +309,7 @@ export default function RequestDetailPage() {
                 />
                 {request.applicantCategory && (
                   <InfoRow
-                    icon={User}
+                    icon={RiUserLine}
                     label="Categoría del solicitante"
                     value={
                       APPLICANT_CATEGORY_LABELS[request.applicantCategory] ??
@@ -270,30 +318,30 @@ export default function RequestDetailPage() {
                   />
                 )}
                 <InfoRow
-                  icon={FileText}
+                  icon={RiFileTextLine}
                   label="Motivo"
                   value={request.reason}
                 />
                 {request.serviceCompany && (
                   <InfoRow
-                    icon={Building2}
+                    icon={RiBuilding2Line}
                     label="Empresa de asistencia"
                     value={request.serviceCompany}
                   />
                 )}
                 <InfoRow
-                  icon={Clock}
+                  icon={RiCalendarLine}
                   label="Vigencia"
                   value={`${formatDate(request.startDate)} — ${formatDate(request.endDate)}`}
                 />
                 <InfoRow
-                  icon={Clock}
+                  icon={RiTimeLine}
                   label="Horario"
                   value={`${request.startTime} — ${request.endTime}`}
                 />
                 {request.observations && (
                   <InfoRow
-                    icon={FileText}
+                    icon={RiFileTextLine}
                     label="Observaciones"
                     value={request.observations}
                   />
@@ -302,9 +350,9 @@ export default function RequestDetailPage() {
             </DetailSection>
 
             <DetailSection title="Solicitante">
-              <dl className="space-y-3">
+              <dl className="m-0 flex flex-col gap-2">
                 <InfoRow
-                  icon={User}
+                  icon={RiUserLine}
                   label="Creado por"
                   value={
                     createdBy
@@ -313,37 +361,37 @@ export default function RequestDetailPage() {
                   }
                 />
                 <InfoRow
-                  icon={User}
+                  icon={RiMailLine}
                   label="Correo"
                   value={createdBy?.email ?? "—"}
                 />
                 <InfoRow
-                  icon={Building2}
+                  icon={RiBuilding2Line}
                   label="Empresa"
                   value={company?.legalName ?? "—"}
                 />
                 <InfoRow
-                  icon={Clock}
+                  icon={RiTimeLine}
                   label="Fecha de creación"
                   value={formatDateTime(request.createdAt)}
                 />
                 <InfoRow
-                  icon={Clock}
+                  icon={RiTimeLine}
                   label="Última actualización"
                   value={formatDateTime(request.updatedAt)}
                 />
               </dl>
             </DetailSection>
           </div>
-        </TabsContent>
+        </TabPanel>
 
         {/* Beneficiaries tab */}
-        <TabsContent value="beneficiaries" className="mt-4">
+        <TabPanel id="beneficiaries" className="flex flex-col gap-6">
           <DetailSection title="Beneficiarios">
             {reqPeople.length === 0 ? (
-              <EmptyState icon={User} title="Sin beneficiarios" />
+              <EmptyState icon={RiUserLine} title="Sin beneficiarios" />
             ) : (
-              <div className="space-y-2">
+              <RowList>
                 {reqPeople.map((p) => {
                   const initials = p.fullName
                     ? p.fullName
@@ -359,120 +407,103 @@ export default function RequestDetailPage() {
                     p.position,
                   ].filter(Boolean);
                   return (
-                  <div
-                    key={p.id}
-                    className="flex items-center gap-3 rounded-lg border border-border p-3"
-                  >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
-                      {initials}
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-text-primary">
-                        {p.fullName || "—"}
-                        {request.primaryPersonId === p.participantUserId && (
-                          <Badge tone="brand" className="ml-2">
-                            Principal
-                          </Badge>
-                        )}
-                      </p>
-                      <p className="text-xs text-text-muted">
-                        {subtitleParts.join(" · ")}
-                      </p>
-                    </div>
-                    {(p.department || p.personalEmergency) && (
-                      <div className="hidden text-right text-xs text-text-muted sm:block">
-                        {p.department && (
-                          <p>{p.department}</p>
-                        )}
-                        {p.personalEmergency && (
-                          <p className="text-warning">Personal de emergencia</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    <ListRow
+                      key={p.id}
+                      leading={
+                        <UserAvatar size="md" name={p.fullName || "?"} initials={initials} />
+                      }
+                      title={
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          {p.fullName || "—"}
+                          {request.primaryPersonId === p.participantUserId && (
+                            <Badge tone="brand">Principal</Badge>
+                          )}
+                        </span>
+                      }
+                      meta={subtitleParts.join(" · ")}
+                      trailing={
+                        p.department || p.personalEmergency ? (
+                          <div className="hidden flex-col items-end gap-1 text-end sm:flex">
+                            {p.department && (
+                              <span className="text-body-2-regular text-text-tertiary">
+                                {p.department}
+                              </span>
+                            )}
+                            {p.personalEmergency && (
+                              <Chip variant="caption" color="orange">
+                                Personal de emergencia
+                              </Chip>
+                            )}
+                          </div>
+                        ) : undefined
+                      }
+                    />
                   );
                 })}
-              </div>
+              </RowList>
             )}
           </DetailSection>
 
           {request.vehicles.length > 0 && (
-            <div className="mt-6">
-              <DetailSection title="Vehículos">
-                <div className="space-y-2">
-                  {request.vehicles.map((v) => (
-                    <div
-                      key={v.id}
-                      className="flex items-center gap-3 rounded-lg border border-border p-3"
-                    >
-                      <Car className="h-5 w-5 text-brand-600" />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-text-primary">
-                          {v.make} {v.model}
-                        </p>
-                        <p className="text-xs text-text-muted">
-                          {v.plate} · {v.color} · {v.year}
-                        </p>
-                      </div>
-                      {v.description && (
-                        <span className="text-xs text-text-muted">
+            <DetailSection title="Vehículos">
+              <RowList>
+                {request.vehicles.map((v) => (
+                  <ListRow
+                    key={v.id}
+                    leading={<IconTile icon={RiCarLine} />}
+                    title={`${v.make} ${v.model}`}
+                    meta={`${v.plate} · ${v.color} · ${v.year}`}
+                    trailing={
+                      v.description ? (
+                        <span className="text-body-2-regular text-text-tertiary">
                           {v.description}
                         </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </DetailSection>
-            </div>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </RowList>
+            </DetailSection>
           )}
 
           {request.tools.length > 0 && (
-            <div className="mt-6">
-              <DetailSection title="Herramientas / Equipos">
-                <div className="space-y-2">
-                  {request.tools.map((t) => (
-                    <div
-                      key={t.id}
-                      className="flex items-center gap-3 rounded-lg border border-border p-3"
-                    >
-                      <Wrench className="h-5 w-5 text-brand-600" />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-text-primary">
-                          {t.make} {t.type}
-                        </p>
-                        <p className="text-xs text-text-muted">
-                          S/N: {t.serialNumber} · Cantidad: {t.quantity}
-                        </p>
-                      </div>
-                      {t.description && (
-                        <span className="text-xs text-text-muted">
+            <DetailSection title="Herramientas / Equipos">
+              <RowList>
+                {request.tools.map((t) => (
+                  <ListRow
+                    key={t.id}
+                    leading={<IconTile icon={RiToolsLine} />}
+                    title={`${t.make} ${t.type}`}
+                    meta={`S/N: ${t.serialNumber} · Cantidad: ${t.quantity}`}
+                    trailing={
+                      t.description ? (
+                        <span className="text-body-2-regular text-text-tertiary">
                           {t.description}
                         </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </DetailSection>
-            </div>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </RowList>
+            </DetailSection>
           )}
-        </TabsContent>
+        </TabPanel>
 
         {/* Access tab */}
-        <TabsContent value="access" className="mt-4">
-          <div className="grid gap-6 lg:grid-cols-2">
+        <TabPanel id="access">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <DetailSection title="Puntos de acceso">
               {request.accessPoints.length === 0 ? (
-                <p className="text-sm text-text-muted">Sin puntos de acceso.</p>
+                <p className="text-body-regular text-text-tertiary">
+                  Sin puntos de acceso.
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {request.accessPoints.map((ap) => (
-                    <span
-                      key={ap}
-                      className="flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-1.5 text-sm text-text-secondary"
-                    >
-                      <MapPin className="h-3.5 w-3.5 text-brand-600" />
+                    <Chip key={ap} variant="caption" color="gray" className="gap-1">
+                      <RiMapPinLine className="size-3.5" aria-hidden />
                       {ap}
-                    </span>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -480,192 +511,195 @@ export default function RequestDetailPage() {
 
             <DetailSection title="Zonas de seguridad">
               {request.zones.length === 0 ? (
-                <p className="text-sm text-text-muted">
+                <p className="text-body-regular text-text-tertiary">
                   Sin zonas seleccionadas.
                 </p>
               ) : (
-                <div className="space-y-2">
+                <RowList>
                   {request.zones.map((z) => {
                     const meta = ZONE_COLOR_META[z.zoneColor];
                     return (
-                      <div
+                      <ListRow
                         key={`${z.zoneColor}-${z.areaCode}`}
-                        className="rounded-lg border border-border p-3"
-                      >
-                        <div className="flex items-center gap-2">
+                        leading={
                           <span
-                            className="h-3 w-3 rounded-full"
-                            style={{ backgroundColor: meta?.hex ?? '#667085' }}
+                            aria-hidden
+                            className="size-3 shrink-0 rounded-full ring-2 ring-background-primary-default"
+                            style={{ backgroundColor: meta?.hex ?? "#667085" }}
                           />
-                          <span className="text-sm font-medium text-text-primary">
-                            Zona {meta?.label ?? z.zoneColor} — {z.areaCode}
-                          </span>
-                          <span className="text-sm text-text-muted">
-                            {z.areaName}
-                          </span>
-                        </div>
-                        {z.justification && (
-                          <p className="mt-1 text-xs text-text-muted">
-                            {z.justification}
-                          </p>
-                        )}
-                      </div>
+                        }
+                        title={
+                          <>
+                            Zona {meta?.label ?? z.zoneColor} — {z.areaCode}{" "}
+                            <span className="text-body-regular text-text-tertiary">
+                              {z.areaName}
+                            </span>
+                          </>
+                        }
+                        meta={z.justification || undefined}
+                        wrapMeta
+                      />
                     );
                   })}
-                </div>
+                </RowList>
               )}
             </DetailSection>
           </div>
-        </TabsContent>
+        </TabPanel>
 
         {/* Documents tab */}
-        <TabsContent value="documents" className="mt-4">
+        <TabPanel id="documents">
           <DetailSection title="Documentos adjuntos">
             {request.documents.length === 0 ? (
-              <EmptyState icon={FileText} title="Sin documentos" />
+              <EmptyState icon={RiFileTextLine} title="Sin documentos" />
             ) : (
-              <div className="space-y-2">
+              <RowList>
                 {request.documents.map((d) => (
-                  <div
+                  <ListRow
                     key={d.id}
-                    className="flex items-center gap-3 rounded-lg border border-border p-3"
-                  >
-                    <FileText className="h-5 w-5 text-brand-600" />
-                    <div className="flex-1 min-w-0">
-                      <p className="truncate text-sm font-medium text-text-primary">
-                        {d.name}
-                      </p>
-                      <p className="text-xs text-text-muted">
-                        {d.type} · Subido el {formatDate(d.uploadedAt)}
-                      </p>
-                    </div>
-                    {d.status === "APROBADO" && (
-                      <Badge tone="success">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Aprobado
-                      </Badge>
-                    )}
-                    {d.status === "RECHAZADO" && (
-                      <Badge tone="danger">
-                        <XCircle className="h-3 w-3" />
-                        Rechazado
-                      </Badge>
-                    )}
-                    {d.status === "PENDIENTE" && (
-                      <Badge tone="warning">Pendiente</Badge>
-                    )}
-                    {d.observation && (
-                      <span className="text-xs text-danger">
-                        {d.observation}
-                      </span>
-                    )}
-                  </div>
+                    leading={<IconTile icon={RiFileTextLine} />}
+                    title={d.name}
+                    meta={`${d.type} · Subido el ${formatDate(d.uploadedAt)}`}
+                    trailing={
+                      <>
+                        {d.observation && (
+                          <span className="max-w-60 text-body-2-regular text-text-error-primary">
+                            {d.observation}
+                          </span>
+                        )}
+                        {d.status === "APROBADO" && (
+                          <Badge tone="success">
+                            <RiCheckboxCircleLine className="size-3.5" aria-hidden />
+                            Aprobado
+                          </Badge>
+                        )}
+                        {d.status === "RECHAZADO" && (
+                          <Badge tone="danger">
+                            <RiCloseCircleLine className="size-3.5" aria-hidden />
+                            Rechazado
+                          </Badge>
+                        )}
+                        {d.status === "PENDIENTE" && (
+                          <Badge tone="warning">Pendiente</Badge>
+                        )}
+                      </>
+                    }
+                  />
                 ))}
-              </div>
+              </RowList>
             )}
           </DetailSection>
-        </TabsContent>
+        </TabPanel>
 
         {/* History tab */}
-        <TabsContent value="history" className="mt-4">
+        <TabPanel id="history">
           <DetailSection title="Historial de la solicitud">
             {request.history.length === 0 ? (
-              <p className="text-sm text-text-muted">Sin eventos.</p>
+              <p className="text-body-regular text-text-tertiary">Sin eventos.</p>
             ) : (
-              <div className="relative space-y-4 pl-6">
-                <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
-                {request.history.map((ev) => {
+              <ol className="m-0 flex list-none flex-col p-0">
+                {request.history.map((ev, i) => {
                   const meta = REQUEST_STATUS_META[ev.status];
+                  const last = i === request.history.length - 1;
                   return (
-                    <div key={ev.id} className="relative">
-                      <div
-                        className={`absolute -left-[18px] top-1.5 h-3 w-3 rounded-full border-2 border-surface ${meta.tone === "success" ? "bg-success" : meta.tone === "danger" ? "bg-danger" : meta.tone === "warning" ? "bg-warning" : meta.tone === "brand" ? "bg-brand-600" : "bg-brand-400"}`}
-                      />
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-medium text-text-primary">
+                    <li key={ev.id} className="relative flex gap-3 pb-4 last:pb-0">
+                      {!last && (
+                        <span
+                          aria-hidden
+                          className="absolute start-3.5 top-8 bottom-0 w-px bg-separator-border"
+                        />
+                      )}
+                      <span
+                        className={cx(
+                          "flex size-7 shrink-0 items-center justify-center rounded-full",
+                          TONE_CLASS[meta?.tone ?? "neutral"],
+                        )}
+                      >
+                        <RiHistoryLine className="size-4" aria-hidden />
+                      </span>
+                      <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2 pt-1">
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <p className="text-body-medium text-text-primary">
                             {ev.action}
                           </p>
-                          <p className="text-xs text-text-muted">
+                          <p className="text-body-2-regular text-text-tertiary">
                             {ev.actor} · {ROLES[ev.actorRole].label}
                           </p>
                           {ev.comment && (
-                            <p className="mt-1 text-xs text-text-secondary">
+                            <p className="text-body-2-regular text-text-secondary">
                               {ev.comment}
                             </p>
                           )}
                         </div>
-                        <span className="shrink-0 text-xs text-text-muted">
+                        <span className="shrink-0 text-caption-1-medium text-text-tertiary tabular-nums">
                           {formatDateTime(ev.timestamp)}
                         </span>
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ol>
             )}
           </DetailSection>
-        </TabsContent>
+        </TabPanel>
 
         {/* Issuance tab */}
-        {(request.status === "ENTREGADA" ||
-          request.status === "EN_CONFECCION" ||
-          request.status === "LISTA_PARA_ENTREGA") && (
-          <TabsContent value="issuance" className="mt-4">
+        {showIssuance && (
+          <TabPanel id="issuance">
             <DetailSection title="Información de emisión">
-              <dl className="space-y-3">
+              <dl className="m-0 flex flex-col gap-2">
                 {request.issuance?.startedAt && (
                   <InfoRow
-                    icon={IdCard}
+                    icon={RiIdCardLine}
                     label="Confección iniciada"
                     value={formatDateTime(request.issuance.startedAt)}
                   />
                 )}
                 {request.issuance?.cardNumber && (
                   <InfoRow
-                    icon={IdCard}
+                    icon={RiIdCardLine}
                     label="Número de credencial"
                     value={request.issuance.cardNumber}
                   />
                 )}
                 {request.issuance?.readyAt && (
                   <InfoRow
-                    icon={PackageCheck}
+                    icon={RiInboxArchiveLine}
                     label="Lista para entrega"
                     value={formatDateTime(request.issuance.readyAt)}
                   />
                 )}
                 {request.issuance?.pickupScheduledAt && (
                   <InfoRow
-                    icon={CalendarCheck}
+                    icon={RiCalendarCheckLine}
                     label="Retiro asignado"
                     value={`${formatDate(request.issuance.pickupScheduledAt)} — ${request.issuance.pickupLocation ?? "Ventanilla 3"}`}
                   />
                 )}
                 {request.issuance?.deliveredAt && (
                   <InfoRow
-                    icon={CheckCircle2}
+                    icon={RiCheckboxCircleLine}
                     label="Entregada"
                     value={formatDateTime(request.issuance.deliveredAt)}
                   />
                 )}
                 {request.issuance?.receivedBy && (
                   <InfoRow
-                    icon={User}
+                    icon={RiUserLine}
                     label="Recibido por"
                     value={request.issuance.receivedBy}
                   />
                 )}
                 {request.issuance?.deliveryObservation && (
                   <InfoRow
-                    icon={FileText}
+                    icon={RiFileTextLine}
                     label="Observación"
                     value={request.issuance.deliveryObservation}
                   />
                 )}
               </dl>
             </DetailSection>
-          </TabsContent>
+          </TabPanel>
         )}
       </Tabs>
 
@@ -682,22 +716,72 @@ export default function RequestDetailPage() {
   );
 }
 
+/** Label/value row (reference InfoRow recipe); long values wrap instead of truncating. */
 function InfoRow({
   icon: Icon,
   label,
   value,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: IconComponent;
   label: string;
   value: string;
 }) {
   return (
-    <div className="flex items-start gap-2.5">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
-      <div>
-        <dt className="text-xs font-medium text-text-muted">{label}</dt>
-        <dd className="text-sm text-text-primary">{value}</dd>
-      </div>
+    <div className="flex w-full items-start justify-between gap-4 rounded-2lg bg-background-inner-default px-3 py-2.5 shadow-card">
+      <dt className="flex shrink-0 items-center gap-2 text-body-regular text-text-secondary">
+        <Icon className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />
+        {label}
+      </dt>
+      <dd className="m-0 min-w-0 text-end text-body-medium break-words text-text-primary">
+        {value}
+      </dd>
     </div>
+  );
+}
+
+function RowList({ children }: { children: ReactNode }) {
+  return <ul className="m-0 flex list-none flex-col gap-2 p-0">{children}</ul>;
+}
+
+/** Inner-well list row (reference ListRow recipe). */
+function ListRow({
+  leading,
+  title,
+  meta,
+  trailing,
+  wrapMeta,
+}: {
+  leading?: ReactNode;
+  title: ReactNode;
+  meta?: ReactNode;
+  trailing?: ReactNode;
+  wrapMeta?: boolean;
+}) {
+  return (
+    <li className="flex items-center gap-3 rounded-2xl bg-background-secondary-default px-4 py-3">
+      {leading}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-body-medium text-text-primary">{title}</span>
+        {meta && (
+          <span
+            className={cx(
+              "text-body-2-regular text-text-tertiary",
+              !wrapMeta && "truncate",
+            )}
+          >
+            {meta}
+          </span>
+        )}
+      </div>
+      {trailing && <div className="flex shrink-0 items-center gap-2">{trailing}</div>}
+    </li>
+  );
+}
+
+function IconTile({ icon: Icon }: { icon: IconComponent }) {
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-primary-default text-foreground-icon-secondary shadow-xs">
+      <Icon className="size-[18px]" aria-hidden />
+    </span>
   );
 }

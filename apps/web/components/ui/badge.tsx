@@ -1,20 +1,18 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 
-import { cn } from '@/lib/utils';
+import { cx } from '@/utils/cx';
 
+/** BoardUI chip look (components/base/badges/chip.tsx), shadcn variant names. */
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption-1-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring [&_svg]:size-3.5 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default:
-          'border-transparent bg-primary text-primary-foreground hover:bg-primary/80',
-        secondary:
-          'border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80',
-        outline: 'text-foreground',
+        default: 'bg-status-blue-background text-status-blue-text',
+        secondary: 'bg-background-tertiary-default text-text-secondary',
+        destructive: 'bg-status-rose-background text-status-rose-text',
+        outline: 'border border-border-button-default bg-background-primary-default text-text-primary',
       },
     },
     defaultVariants: {
@@ -29,7 +27,7 @@ export interface BadgeProps
 
 function Badge({ className, variant, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <div className={cx(badgeVariants({ variant }), className)} {...props} />
   );
 }
 

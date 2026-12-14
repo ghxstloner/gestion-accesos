@@ -2,20 +2,24 @@
 
 import { useState } from "react";
 import {
-  Activity,
-  AlertTriangle,
-  BarChart3,
-  Calendar,
-  Clock,
-  FileText,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+  RiPulseLine as Activity,
+  RiAlertLine as AlertTriangle,
+  RiBarChartBoxLine as BarChart3,
+  RiCalendarLine as Calendar,
+  RiTimeLine as Clock,
+  RiFileTextLine as FileText,
+  RiLineChartLine as TrendingUp,
+  RiGroupLine as Users,
+  RiCloseLine as X,
+} from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { Badge } from "@/components/shared/StatusBadge";
+import { DatePicker } from "@/components/shared/DatePicker";
 import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Button } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import {
   useCredentialsByStatusReport,
   useCredentialsExpiringReport,
@@ -63,7 +67,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 export default function ReportsPage() {
   const [range, setRange] = useState<ReportRange>({});
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Reportes operativos"
         description="Agregados por solicitudes, credenciales, custodia, alertas, SLA y productividad."
@@ -95,38 +99,57 @@ function RangeFilter({
   value: ReportRange;
   onChange: (next: ReportRange) => void;
 }) {
+  const hasDates = Boolean(value.from || value.to);
   return (
-    <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface-muted p-3 md:grid-cols-3">
-      <Input
-        type="date"
-        placeholder="Desde"
-        value={value.from ?? ""}
-        onChange={(e) => onChange({ ...value, from: e.target.value })}
-      />
-      <Input
-        type="date"
-        placeholder="Hasta"
-        value={value.to ?? ""}
-        onChange={(e) => onChange({ ...value, to: e.target.value })}
-      />
-      <Input
-        type="number"
-        placeholder="Días para expiración"
-        value={value.days ?? ""}
-        onChange={(e) =>
-          onChange({
-            ...value,
-            days: e.target.value ? Number(e.target.value) : undefined,
-          })
-        }
-      />
-    </div>
+    <section className="flex flex-col gap-4 rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs">
+      <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[1fr_1fr_1fr_auto]">
+        <Field>
+          <FieldLabel>Desde</FieldLabel>
+          <DatePicker
+            placeholder="Desde"
+            value={value.from ?? ""}
+            onChange={(from) => onChange({ ...value, from })}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>Hasta</FieldLabel>
+          <DatePicker
+            placeholder="Hasta"
+            value={value.to ?? ""}
+            onChange={(to) => onChange({ ...value, to })}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="report-days">Días para expiración</FieldLabel>
+          <Input
+            id="report-days"
+            type="number"
+            placeholder="Días para expiración"
+            value={value.days ?? ""}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                days: e.target.value ? Number(e.target.value) : undefined,
+              })
+            }
+          />
+        </Field>
+        <Button
+          variant="ghost"
+          leadingIcon={X}
+          disabled={!hasDates}
+          onClick={() => onChange({ ...value, from: "", to: "" })}
+        >
+          Limpiar fechas
+        </Button>
+      </div>
+    </section>
   );
 }
 
 interface ShellProps {
   title: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 }
 
 function CardShell({
@@ -135,14 +158,14 @@ function CardShell({
   children,
 }: ShellProps & { children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
-      <header className="mb-3 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-          <Icon className="h-4 w-4" />
+    <section className="flex min-w-0 flex-col rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs">
+      <header className="flex items-center gap-3 px-5 pt-5 pb-4">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-secondary-default">
+          <Icon className="size-5 text-foreground-icon-secondary" aria-hidden />
         </span>
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="m-0 min-w-0 text-headline-semibold text-text-primary">{title}</h2>
       </header>
-      {children}
+      <div className="flex min-w-0 flex-1 flex-col px-5 pb-5">{children}</div>
     </section>
   );
 }
@@ -162,22 +185,53 @@ function ReportState<T>({
     );
   }
   if (state.isLoading || data === undefined) {
-    return <PageSkeleton variant="dashboard" />;
+    return (
+      <div className="flex flex-col gap-2" role="status" aria-label="Cargando reporte">
+        {[1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-9 rounded-xl" />
+        ))}
+      </div>
+    );
   }
   return <>{render(data)}</>;
 }
 
-function CountList({ items }: { items: { label: string; count: number }[] }) {
-  if (items.length === 0) return <p className="text-xs text-muted-foreground">Sin datos.</p>;
+function NoData({ children = "Sin datos." }: { children?: React.ReactNode }) {
   return (
-    <ul className="space-y-1 text-xs">
-      {items.slice(0, 20).map((item, i) => (
+    <p className="rounded-2xl border border-dashed border-border-button-default p-4 text-center text-body-2-regular text-text-tertiary">
+      {children}
+    </p>
+  );
+}
+
+function CountList({ items }: { items: { label: string; count: number }[] }) {
+  if (items.length === 0) return <NoData />;
+  const shown = items.slice(0, 20);
+  const max = Math.max(...shown.map((item) => item.count), 0);
+  return (
+    <ul className="m-0 flex list-none flex-col p-0">
+      {shown.map((item, i) => (
         <li
           key={`${item.label}-${i}`}
-          className="flex justify-between"
+          className="flex flex-col gap-1.5 border-b border-separator-border py-2.5 first:pt-0 last:border-b-0 last:pb-0"
         >
-          <span className="truncate text-left">{item.label}</span>
-          <span className="font-semibold">{item.count}</span>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 truncate text-start text-body-2-regular text-text-secondary">
+              {item.label}
+            </span>
+            <span className="shrink-0 text-body-2-semibold text-text-primary tabular-nums">
+              {item.count}
+            </span>
+          </div>
+          <span
+            aria-hidden
+            className="h-1 overflow-hidden rounded-full bg-background-tertiary-default"
+          >
+            <span
+              className="block h-full rounded-full bg-chart-1"
+              style={{ width: `${max > 0 ? Math.max(2, (item.count / max) * 100) : 0}%` }}
+            />
+          </span>
         </li>
       ))}
     </ul>
@@ -192,18 +246,20 @@ function BreakdownList({
   rows: { scope?: string; severity?: string; status?: string; count: number }[];
 }) {
   return (
-    <div>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+    <div className="flex flex-col gap-1.5">
+      <p className="text-caption-1-semibold tracking-wide text-text-tertiary uppercase">
         {title}
       </p>
-      <ul className="mt-1 space-y-0.5">
+      <ul className="m-0 flex list-none flex-col gap-1 rounded-2xl bg-background-secondary-default p-0 px-4 py-2.5">
         {rows.length === 0 ? (
-          <li className="text-muted-foreground">—</li>
+          <li className="text-body-2-regular text-text-tertiary">—</li>
         ) : (
           rows.map((r, i) => (
-            <li key={i} className="flex justify-between">
-              <span>{r.scope ?? r.severity ?? r.status}</span>
-              <strong>{r.count}</strong>
+            <li key={i} className="flex justify-between gap-3 text-body-2-regular text-text-secondary">
+              <span className="min-w-0 truncate">{r.scope ?? r.severity ?? r.status}</span>
+              <strong className="text-body-2-semibold text-text-primary tabular-nums">
+                {r.count}
+              </strong>
             </li>
           ))
         )}
@@ -334,25 +390,30 @@ function CredentialsExpiringCard({ range }: { range: ReportRange }) {
         state={state}
         data={state.data}
         render={(d) => (
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">
-              Total: <strong>{d.total}</strong> · Horizonte: {formatDateTime(d.horizon)}
+          <div className="flex flex-col gap-3">
+            <p className="text-body-2-regular text-text-tertiary">
+              Total:{" "}
+              <strong className="text-body-2-semibold text-text-primary tabular-nums">
+                {d.total}
+              </strong>{" "}
+              · Horizonte: {formatDateTime(d.horizon)}
             </p>
             {d.items.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                Sin credenciales próximas a expirar.
-              </p>
+              <NoData>Sin credenciales próximas a expirar.</NoData>
             ) : (
-              <ul className="space-y-1 text-xs">
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
                 {d.items.slice(0, 10).map((c) => (
                   <li
                     key={c.id}
-                    className="flex justify-between rounded border border-border p-2"
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-background-secondary-default px-4 py-2.5"
                   >
-                    <span>
-                      <strong>{c.credentialNumber}</strong> · {c.holderName ?? "—"}
+                    <span className="min-w-0 truncate text-body-2-regular text-text-secondary">
+                      <strong className="text-body-2-semibold text-text-primary">
+                        {c.credentialNumber}
+                      </strong>{" "}
+                      · {c.holderName ?? "—"}
                     </span>
-                    <span className="text-muted-foreground">
+                    <span className="shrink-0 text-body-2-regular text-text-tertiary tabular-nums">
                       {formatDate(c.expiresAt)}
                     </span>
                   </li>
@@ -374,14 +435,22 @@ function CustodyCard() {
         state={state}
         data={state.data}
         render={(d) => (
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded border border-border p-2">
-              <p className="text-[10px] uppercase text-muted-foreground">Activas</p>
-              <p className="text-xl font-semibold">{d.active.total}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1 rounded-2xl bg-background-secondary-default p-4">
+              <p className="text-caption-1-semibold tracking-wide text-text-tertiary uppercase">
+                Activas
+              </p>
+              <p className="text-title-2-semibold text-text-primary tabular-nums">
+                {d.active.total}
+              </p>
             </div>
-            <div className="rounded border border-danger-200 bg-danger-50 p-2">
-              <p className="text-[10px] uppercase text-muted-foreground">Atrasadas</p>
-              <p className="text-xl font-semibold text-danger-700">{d.overdue.total}</p>
+            <div className="flex flex-col gap-1 rounded-2xl bg-status-rose-background p-4">
+              <p className="text-caption-1-semibold tracking-wide text-status-rose-text uppercase">
+                Atrasadas
+              </p>
+              <p className="text-title-2-semibold text-status-rose-text tabular-nums">
+                {d.overdue.total}
+              </p>
             </div>
           </div>
         )}
@@ -398,7 +467,7 @@ function AlertsCard() {
         state={state}
         data={state.data}
         render={(d) => (
-          <div className="space-y-3 text-xs">
+          <div className="flex flex-col gap-4">
             <BreakdownList title="Scope" rows={d.byScope} />
             <BreakdownList title="Severidad" rows={d.bySeverity} />
             <BreakdownList title="Estado" rows={d.byStatus} />
@@ -417,16 +486,20 @@ function SlaCard() {
         state={state}
         data={state.data}
         render={(d) => (
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span>Tareas abiertas:</span>
-              <strong>{d.totalOpen}</strong>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default px-4 py-3">
+              <span className="text-body-2-regular text-text-secondary">Tareas abiertas:</span>
+              <strong className="text-body-semibold text-text-primary tabular-nums">
+                {d.totalOpen}
+              </strong>
             </div>
-            <div className="flex justify-between">
-              <span>Atrasadas:</span>
-              <strong className="text-danger-700">{d.overdue}</strong>
+            <div className="flex items-center justify-between rounded-2xl bg-background-secondary-default px-4 py-3">
+              <span className="text-body-2-regular text-text-secondary">Atrasadas:</span>
+              <strong className="text-body-semibold text-text-error-primary tabular-nums">
+                {d.overdue}
+              </strong>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pt-1">
               <Badge
                 tone={
                   d.compliancePct >= 80

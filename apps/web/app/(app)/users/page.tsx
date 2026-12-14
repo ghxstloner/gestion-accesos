@@ -4,14 +4,13 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  Plus,
-  Search,
-  MoreHorizontal,
-  Eye,
-  Pencil,
-  Power,
-  KeyRound,
-} from "lucide-react";
+  RiAddLine as Plus,
+  RiMoreLine as MoreHorizontal,
+  RiEyeLine as Eye,
+  RiPencilLine as Pencil,
+  RiShutDownLine as Power,
+  RiKey2Line as KeyRound,
+} from "@remixicon/react";
 import { useSgaStore, useCurrentUserData } from "@/lib/store";
 import {
   useCompaniesQuery,
@@ -24,14 +23,10 @@ import { DataTable, type Column } from "@/components/shared/DataTable";
 import { EntityStatusBadge } from "@/components/shared/StatusBadge";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { UserAvatar } from "@/components/shared/UserAvatar";
+import { SearchInput } from "@/components/workspace/primitives";
+import { Select } from "@/components/workspace/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -99,16 +94,20 @@ export default function UsersPage() {
       sortable: true,
       sortValue: (r) => `${r.firstName} ${r.lastName}`,
       cell: (r) => (
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">
-            {r.firstName[0]}
-            {r.lastName[0]}
-          </div>
-          <div>
-            <p className="font-medium text-text-primary">
+        <div className="flex min-w-0 items-center gap-3">
+          <UserAvatar
+            size="md"
+            name={`${r.firstName} ${r.lastName}`}
+            seed={r.id}
+            className={r.status === "ACTIVE" ? undefined : "opacity-60 grayscale"}
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-body-medium text-text-primary">
               {r.firstName} {r.lastName}
-            </p>
-            <p className="text-xs text-text-muted">{r.email}</p>
+            </span>
+            <span dir="ltr" className="truncate text-body-2-regular text-text-tertiary">
+              {r.email}
+            </span>
           </div>
         </div>
       ),
@@ -119,7 +118,7 @@ export default function UsersPage() {
       sortable: true,
       sortValue: (r) => companyName(r.companyId),
       cell: (r) => (
-        <span className="text-text-secondary">{companyName(r.companyId)}</span>
+        <span className="text-body-regular text-text-secondary">{companyName(r.companyId)}</span>
       ),
     },
     {
@@ -128,7 +127,7 @@ export default function UsersPage() {
       sortable: true,
       sortValue: (r) => r.role,
       cell: (r) => (
-        <span className="text-text-secondary">{ROLES[r.role].label}</span>
+        <span className="text-body-regular text-text-secondary">{ROLES[r.role].label}</span>
       ),
     },
     {
@@ -137,7 +136,9 @@ export default function UsersPage() {
       sortable: true,
       sortValue: (r) => r.lastAccess ?? "",
       cell: (r) => (
-        <span className="text-text-muted">{formatDateTime(r.lastAccess)}</span>
+        <span className="text-body-regular text-text-tertiary tabular-nums">
+          {formatDateTime(r.lastAccess)}
+        </span>
       ),
     },
     {
@@ -146,7 +147,9 @@ export default function UsersPage() {
       sortable: true,
       sortValue: (r) => r.createdAt,
       cell: (r) => (
-        <span className="text-text-muted">{formatDate(r.createdAt)}</span>
+        <span className="text-body-regular text-text-tertiary tabular-nums">
+          {formatDate(r.createdAt)}
+        </span>
       ),
     },
     {
@@ -159,113 +162,106 @@ export default function UsersPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Usuarios"
         description="Administración de usuarios del sistema"
         actions={
-          <Link href="/users/new">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
+          <Button asChild>
+            <Link href="/users/new">
+              <Plus aria-hidden />
               Crear usuario
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-disabled" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar usuario…"
-            className="pl-9"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {!isCompanyAdmin && (
-            <Select value={companyFilter} onValueChange={setCompanyFilter}>
-              <SelectTrigger className="w-48 h-9">
-                <SelectValue placeholder="Empresa" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Todas las empresas</SelectItem>
-                {companies.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.tradeName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-44 h-9">
-              <SelectValue placeholder="Rol" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos los roles</SelectItem>
-              {Object.entries(ROLES).map(([k, v]) => (
-                <SelectItem key={k} value={k}>
-                  {v.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-36 h-9">
-              <SelectValue placeholder="Estado" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos</SelectItem>
-              <SelectItem value="ACTIVE">Activo</SelectItem>
-              <SelectItem value="BLOCKED">Bloqueado</SelectItem>
-              <SelectItem value="INACTIVE">Inactivo</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
 
       <DataTable
         columns={columns}
         data={filtered}
+        label="Usuarios"
         onRowClick={(r) => router.push(`/users/${r.id}`)}
         emptyTitle="Sin usuarios"
+        toolbar={
+          <>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar usuario…"
+            />
+            {!isCompanyAdmin && (
+              <Select
+                aria-label="Filtrar por empresa"
+                appearance="button"
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className="min-w-48"
+              >
+                <option value="ALL">Todas las empresas</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.tradeName}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Select
+              aria-label="Filtrar por rol"
+              appearance="button"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="min-w-44"
+            >
+              <option value="ALL">Todos los roles</option>
+              {Object.entries(ROLES).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v.label}
+                </option>
+              ))}
+            </Select>
+            <Select
+              aria-label="Filtrar por estado"
+              appearance="button"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="min-w-36"
+            >
+              <option value="ALL">Todos los estados</option>
+              <option value="ACTIVE">Activo</option>
+              <option value="BLOCKED">Bloqueado</option>
+              <option value="INACTIVE">Inactivo</option>
+            </Select>
+          </>
+        }
         rowActions={(r) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Opciones"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
+              <IconButton icon={MoreHorizontal} size="small" aria-label="Opciones" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => router.push(`/users/${r.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
+                <Eye aria-hidden />
                 Ver detalle
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => router.push(`/users/${r.id}?edit=1`)}
               >
-                <Pencil className="mr-2 h-4 w-4" />
+                <Pencil aria-hidden />
                 Editar
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => router.push(`/users/${r.id}?resetPassword=1`)}
               >
-                <KeyRound className="mr-2 h-4 w-4" />
+                <KeyRound aria-hidden />
                 Restablecer contraseña
               </DropdownMenuItem>
               <ConfirmDialog
                 trigger={
                   <button
                     type="button"
-                    className="flex w-full items-center px-2 py-1.5 text-sm text-danger hover:bg-danger-soft"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-2lg p-2 text-start text-body-medium text-text-error-primary outline-none transition-colors hover:bg-dropdown-item-hover-background focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   >
-                    <Power className="mr-2 h-4 w-4" />
+                    <Power className="size-4.5 shrink-0" aria-hidden />
                     {r.status === "ACTIVE" ? "Bloquear" : "Activar"}
                   </button>
                 }

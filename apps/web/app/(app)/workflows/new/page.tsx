@@ -4,11 +4,18 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft } from "lucide-react";
+import {
+  RiArrowLeftLine as ArrowLeft,
+} from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -97,9 +104,14 @@ export default function NewWorkflowPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" size="sm" onClick={() => router.push("/workflows")}>
-        <ArrowLeft className="h-4 w-4" />
+    <div className="flex flex-col gap-6">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="self-start"
+        onClick={() => router.push("/workflows")}
+      >
+        <ArrowLeft className="size-4" aria-hidden />
         Volver
       </Button>
       <PageHeader
@@ -109,77 +121,87 @@ export default function NewWorkflowPage() {
 
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-border bg-surface p-6 shadow-sm"
+        className="flex w-full max-w-2xl flex-col rounded-3xl border border-border-button-default bg-background-primary-default shadow-xs"
       >
-        <div className="space-y-1.5">
-          <Label htmlFor="key">Código único *</Label>
-          <Input
-            id="key"
-            placeholder="ej: persona_temporal_default"
-            {...register("key")}
-          />
-          <p className="text-xs text-text-muted">
-            Identificador estable. Una vez publicado no se podrá cambiar.
+        <header className="flex flex-col gap-0.5 px-5 pt-5 pb-4">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Datos del flujo</h2>
+          <p className="text-body-2-regular text-text-tertiary">
+            Los campos marcados con * son obligatorios.
           </p>
-          {errors.key && (
-            <p className="text-xs text-danger">{errors.key.message}</p>
-          )}
-        </div>
+        </header>
+        <div className="flex flex-col gap-5 px-5 pb-5">
+          <Field data-invalid={Boolean(errors.key)}>
+            <FieldLabel htmlFor="key">Código único *</FieldLabel>
+            <Input
+              id="key"
+              placeholder="ej: persona_temporal_default"
+              className="font-mono"
+              aria-invalid={Boolean(errors.key)}
+              {...register("key")}
+            />
+            {errors.key ? (
+              <FieldError>{errors.key.message}</FieldError>
+            ) : (
+              <FieldDescription>
+                Identificador estable. Una vez publicado no se podrá cambiar.
+              </FieldDescription>
+            )}
+          </Field>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="name">Nombre *</Label>
-          <Input
-            id="name"
-            placeholder="ej: Persona temporal — estándar"
-            {...register("name")}
-          />
-          {errors.name && (
-            <p className="text-xs text-danger">{errors.name.message}</p>
-          )}
-        </div>
+          <Field data-invalid={Boolean(errors.name)}>
+            <FieldLabel htmlFor="name">Nombre *</FieldLabel>
+            <Input
+              id="name"
+              placeholder="ej: Persona temporal — estándar"
+              aria-invalid={Boolean(errors.name)}
+              {...register("name")}
+            />
+            {errors.name && <FieldError>{errors.name.message}</FieldError>}
+          </Field>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="description">Descripción</Label>
-          <Textarea
-            id="description"
-            rows={3}
-            placeholder="Resumen del propósito del flujo…"
-            {...register("description")}
-          />
-        </div>
+          <Field>
+            <FieldLabel htmlFor="description">Descripción</FieldLabel>
+            <Textarea
+              id="description"
+              rows={3}
+              placeholder="Resumen del propósito del flujo…"
+              {...register("description")}
+            />
+          </Field>
 
-        <div className="space-y-1.5">
-          <Label>Tipo de solicitud *</Label>
-          <Select
-            value={requestType}
-            onValueChange={(v) =>
-              setValue("requestType", v as WorkflowRequestType)
-            }
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {REQUEST_TYPE_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          <Field>
+            <FieldLabel htmlFor="requestType">Tipo de solicitud *</FieldLabel>
+            <Select
+              value={requestType}
+              onValueChange={(v) =>
+                setValue("requestType", v as WorkflowRequestType)
+              }
+            >
+              <SelectTrigger id="requestType">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {REQUEST_TYPE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
-        <div className="flex justify-end gap-2 pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push("/workflows")}
-          >
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creando…" : "Crear flujo"}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator-border pt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => router.push("/workflows")}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Creando…" : "Crear flujo"}
+            </Button>
+          </div>
         </div>
       </form>
     </div>

@@ -3,7 +3,11 @@
 import { useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Plus, Search, MoreHorizontal, Eye } from "lucide-react";
+import {
+  RiAddLine,
+  RiMoreLine,
+  RiEyeLine,
+} from "@remixicon/react";
 import { useSgaStore, useCurrentUserData } from "@/lib/store";
 import {
   useCompaniesQuery,
@@ -16,14 +20,10 @@ import { DataTable, type Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Tabs, TabList, Tab } from "@/components/base/tabs/tabs";
+import { Select } from "@/components/workspace/select";
+import { SearchInput } from "@/components/workspace/primitives";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -141,7 +141,9 @@ export default function RequestsPage() {
       sortable: true,
       sortValue: (r) => r.number,
       cell: (r) => (
-        <span className="font-medium text-text-primary">{r.number}</span>
+        <span className="text-body-medium text-text-primary tabular-nums">
+          {r.number}
+        </span>
       ),
     },
     {
@@ -157,14 +159,18 @@ export default function RequestsPage() {
       sortable: true,
       sortValue: (r) => companyName(r.companyId),
       cell: (r) => (
-        <span className="text-text-secondary">{companyName(r.companyId)}</span>
+        <span className="text-body-regular text-text-secondary">
+          {companyName(r.companyId)}
+        </span>
       ),
     },
     {
       key: "person",
       header: "Persona principal",
       cell: (r) => (
-        <span className="text-text-secondary">{primaryName(r)}</span>
+        <span className="text-body-regular text-text-secondary">
+          {primaryName(r)}
+        </span>
       ),
     },
     {
@@ -173,14 +179,16 @@ export default function RequestsPage() {
       sortable: true,
       sortValue: (r) => r.createdAt,
       cell: (r) => (
-        <span className="text-text-muted">{formatDate(r.createdAt)}</span>
+        <span className="text-body-regular whitespace-nowrap text-text-tertiary tabular-nums">
+          {formatDate(r.createdAt)}
+        </span>
       ),
     },
     {
       key: "validity",
       header: "Vigencia",
       cell: (r) => (
-        <span className="text-text-muted">
+        <span className="text-body-regular whitespace-nowrap text-text-tertiary tabular-nums">
           {formatDate(r.startDate)} — {formatDate(r.endDate)}
         </span>
       ),
@@ -196,130 +204,122 @@ export default function RequestsPage() {
       key: "assigned",
       header: "Responsable",
       cell: (r) => (
-        <span className="text-text-muted">{assignedName(r.assignedTo)}</span>
+        <span className="text-body-regular text-text-tertiary">
+          {assignedName(r.assignedTo)}
+        </span>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Solicitudes"
         description="Listado de solicitudes de acceso"
         actions={
           canCreate ? (
-            <Link href="/requests/new">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
+            <Button asChild>
+              <Link href="/requests/new">
+                <RiAddLine className="size-5" aria-hidden />
                 Nueva solicitud
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           ) : undefined
         }
       />
 
-      {/* Quick status tabs */}
-      <div className="flex flex-wrap gap-1.5">
-        {STATUS_FILTERS.map((sf) => {
-          const count =
-            sf.value === "ALL"
-              ? scopedRequests.length
-              : scopedRequests.filter((r) => r.status === sf.value).length;
-          return (
-            <button
-              type="button"
-              key={sf.value}
-              onClick={() => setStatusFilter(sf.value)}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                statusFilter === sf.value
-                  ? "border-brand-300 bg-brand-50 text-brand-700"
-                  : "border-border bg-surface text-text-muted hover:bg-surface-muted"
-              }`}
-            >
-              {sf.label}
-              <span
-                className={`rounded-full px-1.5 text-[10px] ${statusFilter === sf.value ? "bg-brand-200 text-brand-800" : "bg-surface-muted text-text-muted"}`}
+      <div className="flex flex-col gap-4">
+        <Tabs
+          selectedKey={statusFilter}
+          onSelectionChange={(key) => setStatusFilter(String(key))}
+          className="overflow-x-auto"
+        >
+          <TabList aria-label="Estado de la solicitud">
+            {STATUS_FILTERS.map((sf) => (
+              <Tab
+                key={sf.value}
+                id={sf.value}
+                count={
+                  sf.value === "ALL"
+                    ? scopedRequests.length
+                    : scopedRequests.filter((r) => r.status === sf.value).length
+                }
               >
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                {sf.label}
+              </Tab>
+            ))}
+          </TabList>
+        </Tabs>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-disabled" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por número o motivo…"
-            className="pl-9"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-44 h-9">
-              <SelectValue placeholder="Tipo" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos los tipos</SelectItem>
-              {requestTypes.map((type) => (
-                <SelectItem
-                  key={type.id}
-                  value={toFrontendRequestType(type.code)}
-                >
-                  {type.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {role === "ADMIN_GENERAL" && (
-            <Select value={companyFilter} onValueChange={setCompanyFilter}>
-              <SelectTrigger className="w-44 h-9">
-                <SelectValue placeholder="Empresa" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Todas las empresas</SelectItem>
-                {companies.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.tradeName}
-                  </SelectItem>
+        <DataTable
+          columns={columns}
+          data={filtered}
+          label="Solicitudes"
+          onRowClick={(r) => router.push(`/requests/${r.id}`)}
+          emptyTitle="Sin solicitudes"
+          emptyDescription="No hay solicitudes que coincidan con los filtros."
+          toolbar={
+            <>
+              <div className="w-full sm:w-auto sm:min-w-72">
+                <SearchInput
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Buscar por número o motivo…"
+                />
+              </div>
+              <Select
+                aria-label="Filtrar por tipo"
+                appearance="button"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="min-w-44"
+              >
+                <option value="ALL">Todos los tipos</option>
+                {requestTypes.map((type) => (
+                  <option key={type.id} value={toFrontendRequestType(type.code)}>
+                    {type.label}
+                  </option>
                 ))}
-              </SelectContent>
-            </Select>
+              </Select>
+              {role === "ADMIN_GENERAL" && (
+                <Select
+                  aria-label="Filtrar por empresa"
+                  appearance="button"
+                  value={companyFilter}
+                  onChange={(e) => setCompanyFilter(e.target.value)}
+                  className="min-w-44"
+                >
+                  <option value="ALL">Todas las empresas</option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.tradeName}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </>
+          }
+          rowActions={(r) => (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  icon={RiMoreLine}
+                  size="small"
+                  aria-label="Opciones"
+                />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => router.push(`/requests/${r.id}`)}
+                >
+                  <RiEyeLine className="size-4" aria-hidden />
+                  Ver detalle
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-        </div>
+        />
       </div>
-
-      <DataTable
-        columns={columns}
-        data={filtered}
-        onRowClick={(r) => router.push(`/requests/${r.id}`)}
-        emptyTitle="Sin solicitudes"
-        emptyDescription="No hay solicitudes que coincidan con los filtros."
-        rowActions={(r) => (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Opciones"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => router.push(`/requests/${r.id}`)}
-              >
-                <Eye className="mr-2 h-4 w-4" />
-                Ver detalle
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      />
     </div>
   );
 }

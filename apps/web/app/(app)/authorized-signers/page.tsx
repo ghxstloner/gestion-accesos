@@ -2,13 +2,12 @@
 
 import { useState, useMemo } from "react";
 import {
-  Plus,
-  Search,
-  ShieldCheck,
-  MoreHorizontal,
-  Pencil,
-  Power,
-} from "lucide-react";
+  RiAddLine as Plus,
+  RiShieldCheckLine as ShieldCheck,
+  RiMoreLine as MoreHorizontal,
+  RiPencilLine as Pencil,
+  RiShutDownLine as Power,
+} from "@remixicon/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -26,9 +25,10 @@ import { DatePicker } from "@/components/shared/DatePicker";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { EntityStatusBadge, Badge } from "@/components/shared/StatusBadge";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -70,7 +70,6 @@ type SignerForm = z.infer<typeof signerSchema>;
 export default function AuthorizedSignersPage() {
   const userData = useCurrentUserData();
   const role = useSgaStore((s) => s.currentUser?.role);
-  const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const scopedCompanyId =
@@ -115,18 +114,6 @@ export default function AuthorizedSignersPage() {
     }
     return signers;
   }, [signers, role, userData]);
-
-  const filtered = useMemo(() => {
-    return scopedSigners.filter((s) => {
-      const name = userName(s.signerUserId).toLowerCase();
-      return (
-        !search ||
-        name.includes(search.toLowerCase()) ||
-        companyName(s.companyId).toLowerCase().includes(search.toLowerCase())
-      );
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopedSigners, search]);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -184,15 +171,15 @@ export default function AuthorizedSignersPage() {
       sortable: true,
       sortValue: (r) => userName(r.signerUserId),
       cell: (r) => (
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-brand-700">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div>
-            <p className="font-medium text-text-primary">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-status-blue-background text-status-blue-text">
+            <ShieldCheck className="size-[18px]" aria-hidden />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-body-medium text-text-primary">
               {userName(r.signerUserId)}
-            </p>
-            <p className="text-xs text-text-muted">{r.position}</p>
+            </span>
+            <span className="truncate text-body-2-regular text-text-tertiary">{r.position}</span>
           </div>
         </div>
       ),
@@ -203,7 +190,7 @@ export default function AuthorizedSignersPage() {
       sortable: true,
       sortValue: (r) => companyName(r.companyId),
       cell: (r) => (
-        <span className="text-text-secondary">{companyName(r.companyId)}</span>
+        <span className="text-body-regular text-text-secondary">{companyName(r.companyId)}</span>
       ),
     },
     {
@@ -212,7 +199,9 @@ export default function AuthorizedSignersPage() {
       sortable: true,
       sortValue: (r) => r.startDate,
       cell: (r) => (
-        <span className="text-text-muted">{formatDate(r.startDate)}</span>
+        <span className="text-body-regular text-text-tertiary tabular-nums">
+          {formatDate(r.startDate)}
+        </span>
       ),
     },
     {
@@ -224,7 +213,13 @@ export default function AuthorizedSignersPage() {
         const expired = r.status === "ACTIVE" && r.endDate < today;
         return (
           <span className="flex items-center gap-1.5">
-            <span className={expired ? "text-danger" : "text-text-muted"}>
+            <span
+              className={
+                expired
+                  ? "text-body-medium text-text-error-primary tabular-nums"
+                  : "text-body-regular text-text-tertiary tabular-nums"
+              }
+            >
               {formatDate(r.endDate)}
             </span>
             {expired && <Badge tone="danger">Vencido</Badge>}
@@ -242,55 +237,41 @@ export default function AuthorizedSignersPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Firmantes autorizados"
         description="Gestión de firmantes autorizados por empresa"
         actions={
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" />
+          <Button leadingIcon={Plus} onClick={openCreate}>
             Nuevo firmante
           </Button>
         }
       />
 
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-disabled" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar firmante…"
-          className="pl-9"
-        />
-      </div>
-
       <DataTable
         columns={columns}
-        data={filtered}
+        data={scopedSigners}
+        label="Firmantes autorizados"
+        search={(r) => `${userName(r.signerUserId)} ${companyName(r.companyId)}`}
+        searchPlaceholder="Buscar firmante…"
         emptyTitle="Sin firmantes registrados"
         rowActions={(r) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Opciones"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
+              <IconButton icon={MoreHorizontal} size="small" aria-label="Opciones" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => openEdit(r)}>
-                <Pencil className="mr-2 h-4 w-4" />
+                <Pencil aria-hidden />
                 Editar
               </DropdownMenuItem>
               <ConfirmDialog
                 trigger={
                   <button
                     type="button"
-                    className="flex w-full items-center px-2 py-1.5 text-sm text-danger hover:bg-danger-soft"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-2lg p-2 text-start text-body-medium text-text-error-primary outline-none transition-colors hover:bg-dropdown-item-hover-background focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   >
-                    <Power className="mr-2 h-4 w-4" />
+                    <Power className="size-4.5 shrink-0" aria-hidden />
                     {r.status === "ACTIVE" ? "Revocar" : "Activar"}
                   </button>
                 }
@@ -413,7 +394,7 @@ export default function AuthorizedSignersPage() {
             <DialogFooter className="sm:col-span-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 onClick={() => setDialogOpen(false)}
               >
                 Cancelar
@@ -443,13 +424,13 @@ function FormField({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <Label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-text-primary">
+    <Field data-invalid={Boolean(error)} className={className}>
+      <FieldLabel>
         {label}
-        {required && <span className="text-danger">*</span>}
-      </Label>
+        {required && <span className="text-text-error-primary">*</span>}
+      </FieldLabel>
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </Field>
   );
 }

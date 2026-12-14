@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Save, Camera } from "lucide-react";
+import {
+  RiArrowLeftLine as ArrowLeft,
+  RiSaveLine as Save,
+  RiCameraLine as Camera,
+} from "@remixicon/react";
 import { useSgaStore, useCurrentUserData } from "@/lib/store";
 import {
   useCompaniesQuery,
@@ -14,9 +18,15 @@ import {
   useUsersQuery,
 } from "@/hooks/api-hooks";
 import { PageHeader, FormSection } from "@/components/shared/PageHeader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
+import { Notification } from "@/components/base/notification/notification";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Field as UiField,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -122,20 +132,19 @@ export default function NewUserPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Crear usuario"
         description="Registro de un nuevo usuario del sistema"
         actions={
-          <Button variant="outline" onClick={() => router.back()}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+          <Button variant="secondary" leadingIcon={ArrowLeft} onClick={() => router.back()}>
             Volver
           </Button>
         }
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <div className="rounded-xl border border-border bg-surface p-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
+        <section className="flex flex-col gap-8 rounded-3xl border border-border-button-default bg-background-primary-default p-5 shadow-xs sm:p-6">
           <FormSection
             title="Información personal"
             description="Datos del usuario"
@@ -159,22 +168,22 @@ export default function NewUserPage() {
                   placeholder="correo@empresa.com"
                 />
               </Field>
-              <div className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 sm:col-span-2">
-                <p className="text-sm font-semibold text-brand-600">
-                  Contraseña temporal automática
-                </p>
-                <p className="mt-1 text-xs text-text-muted">
-                  El sistema generará una contraseña segura. El usuario deberá
-                  cambiarla en su primer ingreso.
-                </p>
-              </div>
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-brand-200 px-4 py-3 sm:col-span-2">
-                <Camera className="h-5 w-5 text-brand-600" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-text-primary">
+              <Notification
+                status="information"
+                dismissible={false}
+                title="Contraseña temporal automática"
+                description="El sistema generará una contraseña segura. El usuario deberá cambiarla en su primer ingreso."
+                className="w-full max-w-none sm:col-span-2"
+              />
+              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border-button-default px-4 py-3 transition-colors hover:bg-background-secondary-hover focus-within:ring-2 focus-within:ring-border-focus-ring sm:col-span-2">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background-secondary-default">
+                  <Camera className="size-5 text-foreground-icon-secondary" aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-body-medium text-text-primary">
                     Foto del usuario
                   </span>
-                  <span className="block truncate text-xs text-text-muted">
+                  <span className="truncate text-body-2-regular text-text-tertiary">
                     {photo?.name ?? "PNG, JPG o WEBP · máximo 3 MB"}
                   </span>
                 </span>
@@ -190,10 +199,10 @@ export default function NewUserPage() {
             </div>
           </FormSection>
 
-          <div className="mt-8">
-            <FormSection
+          <FormSection
               title="Asignación"
               description="Empresa y rol del usuario"
+              className="border-t border-separator-border pt-6"
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field
@@ -237,31 +246,27 @@ export default function NewUserPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="mt-1 text-xs text-text-muted">
+                  <FieldDescription>
                     Los nuevos usuarios reciben Solicitante por defecto.
-                  </p>
+                  </FieldDescription>
                 </Field>
               </div>
-              <div className="mt-5">
-                <PermissionMatrix
-                  role={selectedRole as Role}
-                  additional={additionalPermissions}
-                  onChange={setAdditionalPermissions}
-                />
-              </div>
+              <PermissionMatrix
+                role={selectedRole as Role}
+                additional={additionalPermissions}
+                onChange={setAdditionalPermissions}
+              />
             </FormSection>
-          </div>
-        </div>
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={submitting}>
-            <Save className="mr-2 h-4 w-4" />
-            Guardar usuario
-          </Button>
-        </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator-border pt-4">
+            <Button type="button" variant="secondary" onClick={() => router.back()}>
+              Cancelar
+            </Button>
+            <Button type="submit" leadingIcon={Save} disabled={submitting}>
+              {submitting ? "Guardando…" : "Guardar usuario"}
+            </Button>
+          </div>
+        </section>
       </form>
     </div>
   );
@@ -281,13 +286,13 @@ function Field({
   className?: string;
 }) {
   return (
-    <div className={className}>
-      <Label className="mb-1.5 flex items-center gap-1 text-sm font-medium text-text-primary">
+    <UiField data-invalid={Boolean(error)} className={className}>
+      <FieldLabel>
         {label}
-        {required && <span className="text-danger">*</span>}
-      </Label>
+        {required && <span className="text-text-error-primary">*</span>}
+      </FieldLabel>
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <FieldError>{error}</FieldError>}
+    </UiField>
   );
 }

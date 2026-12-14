@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '@/lib/api-config';
-import { Printer, ExternalLink } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  RiPrinterLine as Printer,
+  RiExternalLinkLine as ExternalLink,
+} from '@remixicon/react';
+import { Button } from '@/components/base/buttons/button';
+import { Notification } from '@/components/base/notification/notification';
 import { getAccessToken, refreshAccessToken } from '@/lib/auth-session';
 
 export interface PrintPreviewProps {
@@ -66,31 +70,44 @@ export function PrintPreview({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-2-regular text-text-tertiary">
           Vista previa lista para imprimir. Usa el botón para enviar a tu impresora.
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={handleOpen} disabled={!html}>
-            <ExternalLink className="mr-2 h-4 w-4" />
+          <Button
+            type="button"
+            variant="secondary"
+            size="small"
+            leadingIcon={ExternalLink}
+            onClick={handleOpen}
+            disabled={!html}
+          >
             Abrir
           </Button>
-          <Button type="button" size="sm" onClick={handlePrint} disabled={!html}>
-            <Printer className="mr-2 h-4 w-4" />
+          <Button type="button" size="small" leadingIcon={Printer} onClick={handlePrint} disabled={!html}>
             Imprimir
           </Button>
         </div>
       </div>
       {error ? (
-        <p className="rounded-lg border border-danger/40 bg-danger-soft/30 p-4 text-sm text-danger">{error}</p>
+        <Notification
+          role="alert"
+          status="error"
+          dismissible={false}
+          title="No se pudo cargar la vista de impresión"
+          description={error}
+          className="w-full max-w-none"
+        />
       ) : (
+        // The iframe hosts the printed credential document; only its frame is styled here.
         <iframe
           id={`print-iframe-${credentialId}`}
           title={`Credencial ${credentialId}`}
           srcDoc={html ?? '<p style="font-family:sans-serif;color:#888;padding:16px">Generando vista de impresión…</p>'}
-          style={{ height, width: '100%' }}
-          className="rounded-lg border border-input bg-white"
+          style={{ height, width: '100%', background: '#fff' }}
+          className="rounded-2xl border border-border-button-default shadow-xs"
         />
       )}
     </div>

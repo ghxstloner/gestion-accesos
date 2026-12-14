@@ -1,21 +1,15 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, MoreHorizontal, Eye } from "lucide-react";
+import { RiMoreLine, RiEyeLine } from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { StatusBadge, Badge } from "@/components/shared/StatusBadge";
 import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Select } from "@/components/workspace/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,7 +56,6 @@ export default function ReviewsPage() {
       )?.assignedToUserId ?? undefined,
   }));
   const router = useRouter();
-  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
 
@@ -81,15 +74,11 @@ export default function ReviewsPage() {
 
   const filtered = useMemo(() => {
     return reviewable.filter((r) => {
-      const matchesSearch =
-        !search ||
-        r.number.toLowerCase().includes(search.toLowerCase()) ||
-        r.reason.toLowerCase().includes(search.toLowerCase());
       const matchesStatus = statusFilter === "ALL" || r.status === statusFilter;
       const matchesType = typeFilter === "ALL" || r.type === typeFilter;
-      return matchesSearch && matchesStatus && matchesType;
+      return matchesStatus && matchesType;
     });
-  }, [reviewable, search, statusFilter, typeFilter]);
+  }, [reviewable, statusFilter, typeFilter]);
 
   if (isLoading) {
     return <PageSkeleton variant="table" />;
@@ -102,7 +91,7 @@ export default function ReviewsPage() {
       sortable: true,
       sortValue: (r) => r.number,
       cell: (r) => (
-        <span className="font-medium text-text-primary">{r.number}</span>
+        <span className="text-body-medium text-text-primary">{r.number}</span>
       ),
     },
     {
@@ -125,7 +114,9 @@ export default function ReviewsPage() {
       sortable: true,
       sortValue: (r) => r.createdAt,
       cell: (r) => (
-        <span className="text-text-muted">{formatDate(r.createdAt)}</span>
+        <span className="text-text-tertiary tabular-nums">
+          {formatDate(r.createdAt)}
+        </span>
       ),
     },
     {
@@ -142,7 +133,7 @@ export default function ReviewsPage() {
       key: "assigned",
       header: "Responsable",
       cell: (r) => (
-        <span className="text-text-muted">{assignedName(r.assignedTo)}</span>
+        <span className="text-text-tertiary">{assignedName(r.assignedTo)}</span>
       ),
     },
     {
@@ -155,77 +146,59 @@ export default function ReviewsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Bandeja de revisión"
         description="Solicitudes pendientes de revisión y aprobación"
       />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-disabled" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar solicitud…"
-            className="pl-9"
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-48 h-9">
-              <SelectValue placeholder="Estado" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos los estados</SelectItem>
-              <SelectItem value="EN_REVISION_DOCUMENTAL">
-                En revisión documental
-              </SelectItem>
-              <SelectItem value="PENDIENTE_APROBACION">
-                Pendiente de aprobación
-              </SelectItem>
-              <SelectItem value="DEVUELTA_PARA_CORRECCION">Devuelta</SelectItem>
-              <SelectItem value="RECHAZADA">Rechazada</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-40 h-9">
-              <SelectValue placeholder="Tipo" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos los tipos</SelectItem>
-              {requestTypes.map((type) => (
-                <SelectItem
-                  key={type.id}
-                  value={toFrontendRequestType(type.code)}
-                >
-                  {type.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
       <DataTable
+        label="Bandeja de revisión"
         columns={columns}
         data={filtered}
+        search={(r) => `${r.number} ${r.reason}`}
+        searchPlaceholder="Buscar solicitud…"
+        toolbar={
+          <>
+            <Select
+              aria-label="Estado"
+              appearance="button"
+              className="min-w-52"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="ALL">Todos los estados</option>
+              <option value="EN_REVISION_DOCUMENTAL">En revisión documental</option>
+              <option value="PENDIENTE_APROBACION">Pendiente de aprobación</option>
+              <option value="DEVUELTA_PARA_CORRECCION">Devuelta</option>
+              <option value="RECHAZADA">Rechazada</option>
+            </Select>
+            <Select
+              aria-label="Tipo"
+              appearance="button"
+              className="min-w-44"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+            >
+              <option value="ALL">Todos los tipos</option>
+              {requestTypes.map((type) => (
+                <option key={type.id} value={toFrontendRequestType(type.code)}>
+                  {type.label}
+                </option>
+              ))}
+            </Select>
+          </>
+        }
         onRowClick={(r) => router.push(`/reviews/${r.id}`)}
         emptyTitle="Sin solicitudes pendientes"
         rowActions={(r) => (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Opciones"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
+              <IconButton icon={RiMoreLine} size="small" aria-label="Opciones" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => router.push(`/reviews/${r.id}`)}>
-                <Eye className="mr-2 h-4 w-4" />
+                <RiEyeLine className="size-4" aria-hidden />
                 Revisar
               </DropdownMenuItem>
             </DropdownMenuContent>

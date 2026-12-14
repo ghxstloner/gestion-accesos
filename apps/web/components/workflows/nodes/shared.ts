@@ -1,41 +1,41 @@
-import { cn } from "@/lib/utils";
+import type { ChipColor } from "@/components/base/badges/chip";
+import { cx } from "@/utils/cx";
 
-type NodeKind = "start" | "end" | "human" | "system" | "decision";
+export type NodeKind = "start" | "end" | "human" | "system" | "decision";
 
-const BASE_BORDER: Record<NodeKind, string> = {
-  start: "border-emerald-300",
-  end: "border-rose-300",
-  human: "border-brand-300",
-  system: "border-slate-300",
-  decision: "border-amber-300",
-};
-
-const BASE_BG: Record<NodeKind, string> = {
-  start: "bg-emerald-50",
-  end: "bg-rose-50",
-  human: "bg-brand-50",
-  system: "bg-slate-50",
-  decision: "bg-amber-50",
+/** Etiqueta + color de chip + tono del icono por tipo de nodo (tokens BoardUI). */
+export const NODE_KIND_META: Record<
+  NodeKind,
+  { label: string; chip: ChipColor; icon: string }
+> = {
+  start: { label: "Inicio", chip: "lime", icon: "text-status-lime-text" },
+  end: { label: "Fin", chip: "rose", icon: "text-status-rose-text" },
+  human: { label: "Tarea humana", chip: "blue", icon: "text-accent-500" },
+  system: { label: "Sistema", chip: "neutral", icon: "text-foreground-icon-secondary" },
+  decision: { label: "Decisión", chip: "yellow", icon: "text-status-yellow-text" },
 };
 
 /**
- * Clases base para cualquier nodo de workflow. Centraliza el estilo (tamaño,
- * borde, fondo, hover y selección). El flag `invalid` pinta el borde en rojo
- * para señalar errores de validación del GraphValidator.
+ * Clases base para cualquier nodo de workflow: tarjeta BoardUI (rounded-2xl,
+ * borde de botón, superficie primaria, shadow-xs). `selected` usa el acento y
+ * `invalid` el borde de error para señalar fallos del GraphValidator.
  */
 export function nodeBaseClass(opts: {
   type: NodeKind;
   selected?: boolean;
   invalid?: boolean;
 }): string {
-  return cn(
-    "min-w-[200px] max-w-[260px] rounded-xl border-2 px-3 py-2.5 shadow-sm transition-shadow",
-    BASE_BG[opts.type],
+  return cx(
+    "flex w-60 flex-col gap-2.5 rounded-2xl border bg-background-primary-default p-3 shadow-xs",
+    "transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-sm",
     opts.invalid
-      ? "border-danger ring-2 ring-danger/30"
+      ? "border-border-error-default ring-3 ring-border-error-default/20"
       : opts.selected
-        ? "border-brand-500 ring-2 ring-brand-300"
-        : BASE_BORDER[opts.type],
-    "hover:shadow-md",
+        ? "border-accent-500 ring-3 ring-accent-500/20"
+        : "border-border-button-default hover:border-border-button-hover",
   );
 }
+
+/** Handles de React Flow con tokens neutros; acento al pasar el cursor. */
+export const handleClass =
+  "size-2.5! border-2! border-foreground-icon-tertiary! bg-background-primary-default! transition-colors hover:border-accent-500! hover:bg-accent-500!";
