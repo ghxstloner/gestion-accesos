@@ -171,10 +171,10 @@ export function flowTransitionViolation(
       return 'Los permisos temporales de persona requieren un escolta interno (nombre e identificación) antes de enviarse.';
     }
   }
+  // The Receptor's decision is the gate: requests already past document
+  // review when this rule was introduced are not blocked at final approval.
   if (
-    (transition === 'approve_documents' ||
-      transition === 'advance_to_final' ||
-      transition === 'approve_final') &&
+    transition === 'approve_documents' &&
     isPermanent(req.requestTypeCode) &&
     details.examStatus !== 'PASSED'
   ) {

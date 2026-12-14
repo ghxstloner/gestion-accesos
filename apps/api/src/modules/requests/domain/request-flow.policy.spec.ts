@@ -87,11 +87,16 @@ describe('request-flow.policy', () => {
     it('blocks approval when the exam failed', () => {
       expect(
         flowTransitionViolation(
-          'approve_final',
+          'approve_documents',
           permanent,
           details({ examStatus: 'FAILED' }),
         ),
       ).toMatch(/no aprobó/);
+    });
+    it('does not block final approval of requests reviewed before the rule', () => {
+      expect(
+        flowTransitionViolation('approve_final', permanent, details()),
+      ).toBeNull();
     });
     it('allows approval once the exam passed', () => {
       expect(
