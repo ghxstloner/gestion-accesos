@@ -14,6 +14,7 @@ import {
   RiRefreshLine as RefreshCw,
 } from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { EntityStatusBadge } from "@/components/shared/StatusBadge";
@@ -184,6 +185,11 @@ export default function CompaniesPage() {
             >
               {syncMutation.isPending ? "Sincronizando…" : "Sincronizar con AITSA"}
             </BoardButton>
+            <ExportExcelButton
+              resource="companies"
+              filename="empresas.xlsx"
+              params={{ search, status: statusFilter }}
+            />
             <Button asChild>
               <Link href="/companies/new">
                 <Plus aria-hidden />

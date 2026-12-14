@@ -10,6 +10,7 @@ import {
   RiErrorWarningLine,
 } from "@remixicon/react";
 import { PageHeader, StatCard } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { Badge } from "@/components/shared/StatusBadge";
 import { IconButton } from "@/components/base/buttons/icon-button";
@@ -145,6 +146,13 @@ export default function AlertsPage() {
       <PageHeader
         title="Alertas operativas"
         description="Observaciones generadas por las reglas programadas: credenciales por vencer, vencidas, custodia en atraso, tareas fuera de SLA, jobs fallidos."
+        actions={
+          <ExportExcelButton
+            resource="alerts"
+            filename="alertas.xlsx"
+            params={{ severity, status, scope }}
+          />
+        }
       />
 
       {/* Summary tiles */}

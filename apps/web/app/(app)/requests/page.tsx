@@ -15,6 +15,7 @@ import {
 } from "@/hooks/api-hooks";
 import { useRequestsQuery } from "@/hooks/api-workflow-hooks";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -217,14 +218,35 @@ export default function RequestsPage() {
         title="Solicitudes"
         description="Listado de solicitudes de acceso"
         actions={
-          canCreate ? (
-            <Button asChild>
-              <Link href="/requests/new">
-                <RiAddLine className="size-5" aria-hidden />
-                Nueva solicitud
-              </Link>
-            </Button>
-          ) : undefined
+          <>
+            <ExportExcelButton
+              resource="requests"
+              filename="solicitudes.xlsx"
+              params={{
+                search,
+                status:
+                  statusFilter === "ALL"
+                    ? undefined
+                    : toBackendRequestStatus(
+                        statusFilter as AccessRequest["status"],
+                      ),
+                companyId: companyFilter,
+                createdByUserId:
+                  role === "SOLICITANTE" ? userData?.id : undefined,
+                requestTypeId: requestTypes.find(
+                  (t) => toFrontendRequestType(t.code) === typeFilter,
+                )?.id,
+              }}
+            />
+            {canCreate && (
+              <Button asChild>
+                <Link href="/requests/new">
+                  <RiAddLine className="size-5" aria-hidden />
+                  Nueva solicitud
+                </Link>
+              </Button>
+            )}
+          </>
         }
       />
 

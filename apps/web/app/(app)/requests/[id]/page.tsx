@@ -33,6 +33,8 @@ import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { CredentialView } from "@/components/shared/CredentialView";
+import { OfficialFormPdfButton } from "@/components/shared/OfficialFormPdfButton";
+import { RequestFlowPanel } from "@/components/flows/RequestFlowPanel";
 import { Button } from "@/components/base/buttons/button";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 import { Chip } from "@/components/base/badges/chip";
@@ -194,6 +196,10 @@ export default function RequestDetailPage() {
         description={request.reason}
         actions={
           <>
+            <OfficialFormPdfButton
+              requestId={request.id}
+              requestNumber={requestRow?.requestNumber}
+            />
             {canEdit && (
               <Button
                 variant="secondary"
@@ -291,6 +297,9 @@ export default function RequestDetailPage() {
         {/* Info tab */}
         <TabPanel id="info">
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            {requestRow ? (
+              <RequestFlowPanel requestId={id} status={requestRow.status} />
+            ) : null}
             <DetailSection title="Información general">
               <dl className="m-0 flex flex-col gap-2">
                 <InfoRow

@@ -9,6 +9,7 @@ import {
   RiInbox2Line,
 } from '@remixicon/react';
 import { PageHeader, StatCard } from '@/components/shared/PageHeader';
+import { ExportExcelButton } from '@/components/shared/ExportExcelButton';
 import { PageSkeleton } from '@/components/shared/LoadingSkeletons';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/base/buttons/button';
@@ -52,6 +53,13 @@ export default function CustodyPage() {
       <PageHeader
         title="Custodia temporal"
         description="Documentos de identidad recibidos en custodia durante la emisión de carnés temporales"
+        actions={
+          <ExportExcelButton
+            resource="custody"
+            filename="custodia.xlsx"
+            params={{ status: activeTab, search }}
+          />
+        }
       />
 
       <CustodyMetrics records={records} />

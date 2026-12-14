@@ -148,6 +148,40 @@ export class EnvironmentVariables {
   @IsString()
   @IsOptional()
   AITSA_SYNC_CRON?: string;
+
+  // ── Flow (RR.HH. de AITSA) Integration API — collaborators sync. Optional:
+  // disabled until base URL + token are provided. ──
+
+  @IsString()
+  @IsOptional()
+  FLOW_API_BASE_URL?: string;
+
+  @IsString()
+  @IsOptional()
+  FLOW_API_TOKEN?: string;
+
+  @IsNumber()
+  @Min(1000)
+  @IsOptional()
+  FLOW_API_TIMEOUT_MS?: number;
+
+  @IsString()
+  @IsOptional()
+  FLOW_SYNC_ENABLED?: string;
+
+  @IsString()
+  @IsOptional()
+  FLOW_SYNC_CRON?: string;
+
+  /** SGA company (id) the collaborators belong to; takes precedence over RUC. */
+  @IsString()
+  @IsOptional()
+  FLOW_EMPLOYEES_COMPANY_ID?: string;
+
+  /** Alternative to the id: RUC (`companies.tax_identifier`) of AITSA. */
+  @IsString()
+  @IsOptional()
+  FLOW_EMPLOYEES_COMPANY_RUC?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

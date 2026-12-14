@@ -9,6 +9,7 @@ import {
   RiArrowGoBackLine as RotateCcw,
 } from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { Badge } from "@/components/shared/StatusBadge";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
@@ -269,6 +270,21 @@ export default function AuditPage() {
             >
               Exportar CSV
             </Button>
+            <ExportExcelButton
+              resource="audit"
+              filename="auditoria.xlsx"
+              params={{
+                from: filters.from,
+                to: filters.to,
+                actorUserId: filters.actorUserId,
+                actorCompanyId: filters.actorCompanyId,
+                action: filters.action,
+                aggregateType: filters.aggregateType,
+                aggregateId: filters.aggregateId,
+                correlationId: filters.correlationId,
+                result: filters.result,
+              }}
+            />
           </>
         }
       />

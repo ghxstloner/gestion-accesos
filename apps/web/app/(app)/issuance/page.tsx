@@ -12,6 +12,7 @@ import {
   RiSendPlaneLine,
 } from "@remixicon/react";
 import { PageHeader, StatCard } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { MarkReadyButton } from "@/components/shared/MarkReadyButton";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -200,6 +201,17 @@ export default function IssuancePage() {
       <PageHeader
         title="Emisión de credenciales"
         description="Confección y entrega de solicitudes aprobadas"
+        actions={
+          <ExportExcelButton
+            resource="credentials"
+            filename="credenciales.xlsx"
+            params={{
+              search: filters.applicant,
+              companyId: filters.companyId,
+              credentialType: filters.credentialType,
+            }}
+          />
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

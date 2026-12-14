@@ -27,6 +27,8 @@ import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { AiModule } from './modules/ai/ai.module.js';
+import { OfficialFormsModule } from './modules/official-forms/official-forms.module.js';
+import { ExportsModule } from './modules/exports/exports.module.js';
 
 @Module({
   imports: [
@@ -77,6 +79,8 @@ import { AiModule } from './modules/ai/ai.module.js';
     ReportsModule,
     DashboardModule,
     AiModule,
+    ExportsModule,
+    OfficialFormsModule,
   ],
   controllers: [HealthController],
   providers: [

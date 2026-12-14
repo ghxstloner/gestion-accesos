@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RiMoreLine, RiEyeLine } from "@remixicon/react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { StatusBadge, Badge } from "@/components/shared/StatusBadge";
@@ -25,6 +26,7 @@ import {
 } from "@/hooks/api-workflow-hooks";
 import {
   toAccessRequestSummary,
+  toBackendRequestStatus,
   toFrontendRequestType,
 } from "@/lib/request-mapping";
 import { useActiveRequestTypes } from "@/lib/catalog-hooks";
@@ -150,6 +152,23 @@ export default function ReviewsPage() {
       <PageHeader
         title="Bandeja de revisión"
         description="Solicitudes pendientes de revisión y aprobación"
+        actions={
+          <ExportExcelButton
+            resource="reviews"
+            filename="revisiones.xlsx"
+            params={{
+              requestStatus:
+                statusFilter === "ALL"
+                  ? undefined
+                  : toBackendRequestStatus(
+                      statusFilter as AccessRequest["status"],
+                    ),
+              requestTypeId: requestTypes.find(
+                (t) => toFrontendRequestType(t.code) === typeFilter,
+              )?.id,
+            }}
+          />
+        }
       />
 
       <DataTable

@@ -18,10 +18,12 @@ import {
 } from "@remixicon/react";
 import { useSgaStore } from "@/lib/store";
 import { PageHeader, DetailSection } from "@/components/shared/PageHeader";
+import { RequestFlowPanel } from "@/components/flows/RequestFlowPanel";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { StatusBadge, Badge } from "@/components/shared/StatusBadge";
 import { RequestTypeBadge } from "@/components/shared/RequestTypeBadge";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { OfficialFormPdfButton } from "@/components/shared/OfficialFormPdfButton";
 import { Button } from "@/components/base/buttons/button";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 import { ProgressTrack } from "@/components/base/progress/progress";
@@ -216,13 +218,19 @@ export default function ReviewDetailPage() {
         title={request.number}
         description={request.reason}
         actions={
-          <Button
-            variant="secondary"
-            leadingIcon={RiArrowLeftLine}
-            onClick={() => router.push("/reviews")}
-          >
-            Volver
-          </Button>
+          <>
+            <OfficialFormPdfButton
+              requestId={request.id}
+              requestNumber={requestRow?.requestNumber}
+            />
+            <Button
+              variant="secondary"
+              leadingIcon={RiArrowLeftLine}
+              onClick={() => router.push("/reviews")}
+            >
+              Volver
+            </Button>
+          </>
         }
       />
 
@@ -239,6 +247,9 @@ export default function ReviewDetailPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         {/* Main content */}
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+          {requestRow ? (
+            <RequestFlowPanel requestId={id} status={requestRow.status} />
+          ) : null}
           <DetailSection title="Información general">
             <dl className="m-0 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <InfoRow

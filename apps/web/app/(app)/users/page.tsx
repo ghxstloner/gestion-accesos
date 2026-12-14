@@ -10,6 +10,7 @@ import {
   RiPencilLine as Pencil,
   RiShutDownLine as Power,
   RiKey2Line as KeyRound,
+  RiRefreshLine as RefreshCw,
 } from "@remixicon/react";
 import { useSgaStore, useCurrentUserData } from "@/lib/store";
 import {
@@ -18,6 +19,7 @@ import {
   useUsersQuery,
 } from "@/hooks/api-hooks";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { ExportExcelButton } from "@/components/shared/ExportExcelButton";
 import { PageSkeleton } from "@/components/shared/LoadingSkeletons";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { EntityStatusBadge } from "@/components/shared/StatusBadge";
@@ -36,6 +38,23 @@ import {
 import type { User } from "@/lib/types";
 import { ROLES, formatDate, formatDateTime } from "@/lib/constants";
 import { toast } from "@/hooks/use-toast";
+import { Button as BoardButton } from "@/components/base/buttons/button";
+import {
+  describeEmployeeSync,
+  employeeSyncErrorMessage,
+  useSyncEmployeesMutation,
+} from "@/hooks/employee-sync-hooks";
+import { cx } from "@/utils/cx";
+
+/** Frontend role filter → backend role code accepted by /exports/users.xlsx. */
+const ROLE_TO_BACKEND: Record<string, string> = {
+  ADMIN_GENERAL: "SYSTEM_ADMIN",
+  ADMIN_EMPRESA: "COMPANY_ADMIN",
+  SOLICITANTE: "APPLICANT",
+  REVISOR: "DOCUMENT_RECEIVER",
+  JEFE_DOCUMENTOS: "ACCESS_DOCUMENTS_MANAGER",
+  EMISOR_CARNE: "CARD_ISSUER",
+};
 
 export default function UsersPage() {
   const userData = useCurrentUserData();
@@ -54,6 +73,25 @@ export default function UsersPage() {
   const { data: companies = [], isLoading: companiesLoading } =
     useCompaniesQuery();
   const toggleUserStatus = useToggleUserStatusMutation();
+  const isSystemAdmin = role === "ADMIN_GENERAL";
+  const syncEmployees = useSyncEmployeesMutation();
+
+  const handleSyncEmployees = () => {
+    syncEmployees.mutate(undefined, {
+      onSuccess: (s) =>
+        toast({
+          title: "Colaboradores sincronizados con RR.HH.",
+          description: describeEmployeeSync(s),
+          variant: s.errors.length ? "destructive" : undefined,
+        }),
+      onError: (err) =>
+        toast({
+          title: "No se pudo sincronizar con RR.HH.",
+          description: employeeSyncErrorMessage(err),
+          variant: "destructive",
+        }),
+    });
+  };
 
   // Company admins are scoped to their own company
   const isCompanyAdmin = role === "ADMIN_EMPRESA" && userData;
@@ -167,12 +205,44 @@ export default function UsersPage() {
         title="Usuarios"
         description="Administración de usuarios del sistema"
         actions={
-          <Button asChild>
-            <Link href="/users/new">
-              <Plus aria-hidden />
-              Crear usuario
-            </Link>
-          </Button>
+          <>
+            <ExportExcelButton
+              resource="users"
+              filename="usuarios.xlsx"
+              params={{
+                search,
+                companyId: scopedCompanyId || companyFilter,
+                role: ROLE_TO_BACKEND[roleFilter],
+                status: statusFilter,
+              }}
+            />
+            {isSystemAdmin && (
+              <BoardButton
+                variant="secondary"
+                onClick={handleSyncEmployees}
+                disabled={syncEmployees.isPending}
+                leadingIcon={(props) => (
+                  <RefreshCw
+                    {...props}
+                    className={cx(
+                      props.className,
+                      syncEmployees.isPending && "animate-spin",
+                    )}
+                  />
+                )}
+              >
+                {syncEmployees.isPending
+                  ? "Sincronizando…"
+                  : "Sincronizar colaboradores (RR.HH.)"}
+              </BoardButton>
+            )}
+            <Button asChild>
+              <Link href="/users/new">
+                <Plus aria-hidden />
+                Crear usuario
+              </Link>
+            </Button>
+          </>
         }
       />
 
