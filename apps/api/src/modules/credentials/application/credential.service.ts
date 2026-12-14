@@ -336,6 +336,13 @@ export class CredentialService {
         );
         break;
       case 'mark_ready':
+        // Flujos A/B/C: un carné permanente no se entrega sin fotografía
+        // (capturada en ventanilla o reutilizada de un carné vigente).
+        if (cred.credentialType === 'PERMANENT_CARD' && !cred.photo) {
+          throw new ValidationError(
+            'Capture la foto del titular o reutilice la foto vigente antes de marcar el carné listo',
+          );
+        }
         cred.markReady(this.resolvePickup(pickup));
         await this.credentials.saveEvent(
           CredentialMapper.toEventRecord({
@@ -506,6 +513,16 @@ export class CredentialService {
   ): Promise<Credential> {
     this.assertIssuer(actor);
     const cred = await this.getById(actor, id);
+    // Flujo D: el proveedor deposita su cédula o pasaporte antes de recibir
+    // el permiso temporal de persona.
+    if (cred.credentialType === 'TEMPORARY_PERSON_PASS') {
+      const custody = await this.credentials.findCustodyByCredential(cred.id);
+      if (!custody || custody.returnTime) {
+        throw new ValidationError(
+          'Registre la custodia de la cédula o pasaporte antes de entregar el permiso temporal',
+        );
+      }
+    }
     const fromStatus = cred.status;
     cred.markDelivered();
     await this.credentials.save(CredentialMapper.toRecord(cred));
@@ -870,9 +887,10 @@ export class CredentialService {
       throw new ValidationError('Document type is required');
     }
     const cred = await this.getById(actor, input.credentialId);
-    if (!cred.subjectUserId) {
+    const holderName = input.holderName ?? cred.holderName ?? null;
+    if (!cred.subjectUserId && !holderName?.trim()) {
       throw new ValidationError(
-        'Credential must be bound to a subject before depositing custody',
+        'Indique el nombre del titular del documento en custodia',
       );
     }
     const existing = await this.credentials.findCustodyByCredential(cred.id);
@@ -885,8 +903,8 @@ export class CredentialService {
     const record: CustodyRecordInfo = {
       id: randomUUID(),
       credentialId: cred.id,
-      subjectUserId: cred.subjectUserId,
-      holderName: input.holderName ?? cred.holderName ?? null,
+      subjectUserId: cred.subjectUserId ?? null,
+      holderName,
       documentType: input.documentType.trim(),
       documentIdentifier: maskDocumentIdentifier(input.documentIdentifier),
       temporaryPermitRef: input.temporaryPermitRef?.trim() || null,

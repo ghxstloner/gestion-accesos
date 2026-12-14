@@ -429,6 +429,16 @@ describe('CredentialService — Phase 2', () => {
         subjectUserId: 'sub-p1',
       });
       await service.transition(ISSUER, cred.id, 'start_production');
+      await service.attachPhoto(ISSUER, cred.id, {
+        source: 'CAPTURED',
+        originalFilename: 'me.jpg',
+        mimeType: 'image/jpeg',
+        size: 1234,
+        bytes: Buffer.alloc(0),
+        storageKey: 'credentials/me.jpg',
+        sha256: 'abc',
+        storedFilename: 'me-1.jpg',
+      });
       await expect(
         service.transition(ISSUER, cred.id, 'mark_ready'),
       ).rejects.toThrow(/fecha de retiro/);
@@ -455,6 +465,16 @@ describe('CredentialService — Phase 2', () => {
         subjectUserId: 'sub-d2',
       });
       await service.transition(ISSUER, cred.id, 'start_production');
+      await service.attachPhoto(ISSUER, cred.id, {
+        source: 'CAPTURED',
+        originalFilename: 'me.jpg',
+        mimeType: 'image/jpeg',
+        size: 1234,
+        bytes: Buffer.alloc(0),
+        storageKey: 'credentials/me.jpg',
+        sha256: 'abc',
+        storedFilename: 'me-1.jpg',
+      });
       await service.transition(ISSUER, cred.id, 'mark_ready', null, {
         scheduledAt: new Date(Date.now() + 86_400_000),
       });

@@ -7,6 +7,7 @@ import { WorkflowDefinitionService } from './application/workflow-definition.ser
 import { WorkflowTaskService } from './application/workflow-task.service';
 import { WorkflowEngineService } from './application/workflow-engine.service';
 import { RequestWorkflowOrchestrator } from './application/request-workflow-orchestrator.service';
+import { StandardFlowsBootstrap } from './application/standard-flows.bootstrap';
 import {
   WORKFLOW_DEFINITION_REPOSITORY,
   WORKFLOW_VERSION_REPOSITORY,
@@ -32,6 +33,7 @@ import { RequestsModule } from '../requests/requests.module';
     WorkflowTaskService,
     WorkflowEngineService,
     RequestWorkflowOrchestrator,
+    StandardFlowsBootstrap,
     WORKFLOW_DEFINITION_REPOSITORY_PROVIDER,
     WORKFLOW_VERSION_REPOSITORY_PROVIDER,
     WORKFLOW_INSTANCE_REPOSITORY_PROVIDER,

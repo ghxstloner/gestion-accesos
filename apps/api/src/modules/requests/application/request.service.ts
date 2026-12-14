@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
   BusinessRuleError,
@@ -36,6 +36,7 @@ import {
 } from '../domain/request-state.policy';
 import type { RequestTransition } from '../domain/request-state.policy';
 import { assertTransitionAllowed } from '../domain/transition-authorization';
+import { RequestFlowService } from './request-flow.service';
 import {
   REQUEST_REPOSITORY,
   type RequestRepositoryPort,
@@ -151,6 +152,7 @@ export class RequestService {
     private readonly authorizedSignerService: AuthorizedSignerService,
     private readonly notificationService: NotificationService,
     private readonly auditService: AuditService,
+    @Optional() private readonly flowService?: RequestFlowService,
   ) {}
 
   /* ── reads ── */
@@ -414,6 +416,7 @@ export class RequestService {
       input.transition,
     );
     this.assertCanTransition(actor, input.transition, req);
+    await this.flowService?.assertTransitionAllowed(req, input.transition);
 
     if (input.transition === 'submit' || input.transition === 'resubmit') {
       if (req.participants.length === 0) {
@@ -498,6 +501,11 @@ export class RequestService {
     await this.events.create(plan.event);
     await this.auditTransition(plan);
     await this.afterTransitionNotify(plan.req, plan.input, plan.actor);
+    await this.flowService?.afterTransition(
+      plan.req,
+      plan.input.transition,
+      plan.actor,
+    );
   }
 
   /**

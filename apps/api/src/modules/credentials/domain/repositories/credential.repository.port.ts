@@ -78,7 +78,8 @@ export interface CredentialListPage {
 export interface CustodyRecordInfo {
   id: string;
   credentialId: string;
-  subjectUserId: string;
+  /** NULL for escorted providers without an SGA account (Flujo D). */
+  subjectUserId: string | null;
   holderName: string | null;
   documentType: string;
   documentIdentifier: string;

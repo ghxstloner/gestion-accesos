@@ -317,6 +317,12 @@ model User {
   socialSecurityNumber String? @map("social_security_number") @db.VarChar(50)
   photoUrl             String? @map("photo_url") @db.VarChar(512)
 
+  /// Origen de la sincronización externa (p. ej. `FLOW` = RR.HH. de AITSA). NULL = alta manual.
+  externalSource     String?   @map("external_source") @db.VarChar(20)
+  /// Identificador del colaborador en el sistema externo (Flow: `employee_number` / ficha).
+  externalEmployeeId String?   @map("external_employee_id") @db.VarChar(60)
+  externalSyncedAt   DateTime? @map("external_synced_at")
+
   status    UserStatus @default(ACTIVE)
   createdBy String?    @map("created_by") @db.VarChar(36)
   createdAt DateTime   @default(now()) @map("created_at")
@@ -340,6 +346,7 @@ model User {
   workflowVersionsPublished  WorkflowVersion[]           @relation("WorkflowVersionPublisher")
 
   @@unique([documentType, normalizedDocumentNumber])
+  @@unique([externalSource, externalEmployeeId])
   @@index([companyId])
   @@index([email])
   @@index([firstName, lastName])
@@ -556,6 +563,7 @@ model Request {
   reviewTasks      ReviewTask[]
   credentials      Credential[]
   workflowInstances WorkflowInstance[]
+  flowDetails       RequestFlowDetails?
 
   @@index([companyId])
   @@index([status])
@@ -894,7 +902,7 @@ model Credential {
 model CustodyRecord {
   id                 String    @id @default(uuid())
   credentialId       String    @unique @map("credential_id")
-  subjectUserId      String    @map("subject_user_id") @db.VarChar(36)
+  subjectUserId      String?   @map("subject_user_id") @db.VarChar(36)
   /// Free-form holder name captured at deposit (denormalised from User snapshot
   /// so custody stays readable even if the User is later deleted).
   holderName         String?   @map("holder_name") @db.VarChar(200)
@@ -917,7 +925,7 @@ model CustodyRecord {
   updatedAt          DateTime  @updatedAt @map("updated_at")
 
   credential  Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
-  subjectUser User       @relation("UserCustody", fields: [subjectUserId], references: [id], onDelete: Restrict)
+  subjectUser User?      @relation("UserCustody", fields: [subjectUserId], references: [id], onDelete: Restrict)
 
   @@index([subjectUserId])
   @@index([depositTime])
@@ -1280,4 +1288,27 @@ model WorkflowTransition {
   @@unique([workflowInstanceId, idempotencyKey])
   @@index([workflowInstanceId])
   @@map("workflow_transitions")
+}
+
+/// Datos propios de los flujos de carné (Especificación Técnica v3.1, sección 7):
+/// canal de recepción (portal o Mesa de Servicios), verificación de exámenes
+/// y escolta interno de los permisos temporales. Relación 1:1 con Request.
+model RequestFlowDetails {
+  requestId            String    @id @map("request_id")
+  intakeChannel        String    @default("PORTAL") @map("intake_channel") @db.VarChar(20)
+  examStatus           String?   @map("exam_status") @db.VarChar(20)
+  examCheckedAt        DateTime? @map("exam_checked_at")
+  examCheckedByUserId  String?   @map("exam_checked_by_user_id") @db.VarChar(36)
+  examNotes            String?   @map("exam_notes") @db.Text
+  escortUserId         String?   @map("escort_user_id") @db.VarChar(36)
+  escortName           String?   @map("escort_name") @db.VarChar(200)
+  escortIdentification String?   @map("escort_identification") @db.VarChar(60)
+  escortPhone          String?   @map("escort_phone") @db.VarChar(40)
+  escortNotifiedAt     DateTime? @map("escort_notified_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("request_flow_details")
 }
