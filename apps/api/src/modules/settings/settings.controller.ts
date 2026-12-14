@@ -16,7 +16,9 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   IsEmail,
   IsIn,
+  IsArray,
   IsInt,
+  MaxLength,
   IsOptional,
   IsString,
   Max,
@@ -24,7 +26,7 @@ import {
 } from 'class-validator';
 import { PrismaService } from '../../common/infrastructure/prisma/prisma.service';
 import { RequirePermissions } from '../../common/presentation/decorators/permissions.decorator';
-import { createCipheriv, createHash, randomBytes } from 'node:crypto';
+import { encryptSecret } from '../../common/infrastructure/crypto/secret-cipher';
 import { randomUUID } from 'node:crypto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -44,6 +46,39 @@ class UpdateSettingsDto {
   @IsOptional() @IsEmail() fromEmail?: string;
   @IsOptional() @IsString() fromName?: string;
   @IsOptional() @IsEmail() replyToEmail?: string;
+  @IsOptional()
+  @IsIn(['ANTHROPIC', 'OPENAI', 'GEMINI'])
+  aiDefaultProvider?: string;
+  @IsOptional() @IsString() @MaxLength(400) anthropicApiKey?: string;
+  @IsOptional() @IsString() @MaxLength(100) anthropicModel?: string;
+  @IsOptional() @IsString() @MaxLength(400) openaiApiKey?: string;
+  @IsOptional() @IsString() @MaxLength(100) openaiModel?: string;
+  @IsOptional() @IsString() @MaxLength(400) geminiApiKey?: string;
+  @IsOptional() @IsString() @MaxLength(100) geminiModel?: string;
+  /** Provider ids whose stored API key must be removed. */
+  @IsOptional()
+  @IsArray()
+  @IsIn(['ANTHROPIC', 'OPENAI', 'GEMINI'], { each: true })
+  clearAiKeys?: string[];
+}
+
+type SettingsRow = Awaited<
+  ReturnType<PrismaService['systemSetting']['upsert']>
+>;
+
+/** Never return secrets: expose only whether each one is configured. */
+function toPublic(row: SettingsRow) {
+  const { smtpPassword, anthropicApiKey, openaiApiKey, geminiApiKey, ...safe } =
+    row;
+  return {
+    ...safe,
+    smtpPasswordConfigured: Boolean(smtpPassword),
+    anthropicApiKeyConfigured: Boolean(
+      anthropicApiKey || process.env.ANTHROPIC_API_KEY,
+    ),
+    openaiApiKeyConfigured: Boolean(openaiApiKey || process.env.OPENAI_API_KEY),
+    geminiApiKeyConfigured: Boolean(geminiApiKey || process.env.GEMINI_API_KEY),
+  };
 }
 
 @ApiTags('Settings')
@@ -61,8 +96,7 @@ export class SettingsController {
       create: { id: 'global' },
       update: {},
     });
-    const { smtpPassword, ...safe } = row;
-    return { ...safe, smtpPasswordConfigured: Boolean(smtpPassword) };
+    return toPublic(row);
   }
 
   @Post('logo')
@@ -93,8 +127,7 @@ export class SettingsController {
       create: { id: 'global', logoUrl },
       update: { logoUrl },
     });
-    const { smtpPassword, ...safe } = row;
-    return { ...safe, smtpPasswordConfigured: Boolean(smtpPassword) };
+    return toPublic(row);
   }
 
   @Public()
@@ -127,33 +160,27 @@ export class SettingsController {
   @RequirePermissions('settings.manage')
   @ApiOperation({ summary: 'Update branding and mail settings' })
   async update(@Body() dto: UpdateSettingsDto) {
-    const data = { ...dto };
-    if (!dto.smtpPassword) delete data.smtpPassword;
-    else data.smtpPassword = this.encryptSecret(dto.smtpPassword);
+    const { clearAiKeys, ...data } = dto;
+    for (const field of [
+      'smtpPassword',
+      'anthropicApiKey',
+      'openaiApiKey',
+      'geminiApiKey',
+    ] as const) {
+      const value = data[field]?.trim();
+      if (!value) delete data[field];
+      else data[field] = encryptSecret(value);
+    }
+    const cleared: Record<string, null> = {};
+    if (clearAiKeys?.includes('ANTHROPIC')) cleared.anthropicApiKey = null;
+    if (clearAiKeys?.includes('OPENAI')) cleared.openaiApiKey = null;
+    if (clearAiKeys?.includes('GEMINI')) cleared.geminiApiKey = null;
+    Object.assign(data, cleared);
     const row = await this.prisma.systemSetting.upsert({
       where: { id: 'global' },
       create: { id: 'global', ...data },
       update: data,
     });
-    const { smtpPassword, ...safe } = row;
-    return { ...safe, smtpPasswordConfigured: Boolean(smtpPassword) };
-  }
-
-  private encryptSecret(value: string): string {
-    const key = createHash('sha256')
-      .update(process.env.JWT_ACCESS_SECRET ?? 'local-development-secret')
-      .digest();
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', key, iv);
-    const encrypted = Buffer.concat([
-      cipher.update(value, 'utf8'),
-      cipher.final(),
-    ]);
-    return [
-      'v1',
-      iv.toString('base64url'),
-      cipher.getAuthTag().toString('base64url'),
-      encrypted.toString('base64url'),
-    ].join('.');
+    return toPublic(row);
   }
 }

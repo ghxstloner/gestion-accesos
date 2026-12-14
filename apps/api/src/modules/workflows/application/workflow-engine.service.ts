@@ -327,7 +327,6 @@ export class WorkflowEngineService {
         nodeInst.complete({ status: 'COMPLETED' });
         createdNodes.push(nodeInst);
         currentInstance.complete();
-        lockVersion = currentInstance.lockVersion;
         break;
       }
 
@@ -487,7 +486,6 @@ export class WorkflowEngineService {
       nodeInst.fail('UNSUPPORTED_NODE_TYPE', currentNode.type);
       createdNodes.push(nodeInst);
       currentInstance.fail();
-      lockVersion = currentInstance.lockVersion;
       break;
     }
 

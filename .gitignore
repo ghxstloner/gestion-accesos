@@ -1,1 +1,6 @@
 node_modules
+
+# Runtime uploads (server-specific) and local tool caches
+apps/api/storage/
+.atl/
+apps/web/.next-check/

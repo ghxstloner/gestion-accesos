@@ -26,6 +26,7 @@ import { WorkflowsModule } from './modules/workflows/workflows.module.js';
 import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { AiModule } from './modules/ai/ai.module.js';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module.js';
     AlertsModule,
     ReportsModule,
     DashboardModule,
+    AiModule,
   ],
   controllers: [HealthController],
   providers: [

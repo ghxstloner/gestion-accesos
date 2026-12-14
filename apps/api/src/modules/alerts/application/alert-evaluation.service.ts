@@ -175,7 +175,7 @@ export class AlertEvaluationService {
       companyId?: string | null;
     };
 
-    let observations: Observation[] = [];
+    let observations: Observation[];
 
     switch (rule.code) {
       case ALERT_RULE_CODES.CREDENTIAL_NEAR_EXPIRY:

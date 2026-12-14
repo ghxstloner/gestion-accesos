@@ -46,6 +46,8 @@ describe('Auth & Document Login Domain Logic', () => {
     it('resets attempt counter to 0 on successful login', () => {
       let failedLoginAttempts = 4;
       let lockedUntil: Date | null = new Date();
+      expect(failedLoginAttempts).toBe(4);
+      expect(lockedUntil).not.toBeNull();
 
       // Successful login reset
       failedLoginAttempts = 0;

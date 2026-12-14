@@ -418,7 +418,17 @@ model SystemSetting {
   fromEmail    String?  @map("from_email") @db.VarChar(255)
   fromName     String?  @map("from_name") @db.VarChar(255)
   replyToEmail String?  @map("reply_to_email") @db.VarChar(255)
-  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // AI assistant (API keys are AES-256-GCM encrypted)
+  aiDefaultProvider String  @default("ANTHROPIC") @map("ai_default_provider") @db.VarChar(16)
+  anthropicApiKey   String? @map("anthropic_api_key") @db.VarChar(1024)
+  anthropicModel    String? @map("anthropic_model") @db.VarChar(100)
+  openaiApiKey      String? @map("openai_api_key") @db.VarChar(1024)
+  openaiModel       String? @map("openai_model") @db.VarChar(100)
+  geminiApiKey      String? @map("gemini_api_key") @db.VarChar(1024)
+  geminiModel       String? @map("gemini_model") @db.VarChar(100)
+
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("system_settings")
 }

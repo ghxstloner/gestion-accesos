@@ -42,11 +42,11 @@ export class ScheduledJobPrismaRepository implements ScheduledJobRepositoryPort 
     code: string,
     leaseMs: number,
   ): Promise<{ acquired: boolean; record: ScheduledJobRecord | null }> {
-    let row = await this.prisma.scheduledJob.findUnique({
+    const row = await this.prisma.scheduledJob.findUnique({
       where: { code },
     });
     if (!row) {
-      row = await this.prisma.scheduledJob.create({
+      await this.prisma.scheduledJob.create({
         data: { id: randomUUID(), code },
       });
     } else if (
