@@ -17,6 +17,13 @@ import {
 import { JwtAuthGuard } from '../../common/presentation/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/presentation/guards/permissions.guard';
 import type { StringValue } from 'ms';
+import { EmployeeSyncController } from './presentation/controllers/employee-sync.controller';
+import { EmployeeSyncService } from './application/employee-sync.service';
+import { EmployeeSyncScheduler } from './application/employee-sync.scheduler';
+import { EMPLOYEE_REGISTRY } from './domain/employee-registry.port';
+import { EMPLOYEE_USER_STORE } from './domain/repositories/employee-user-store.port';
+import { FlowEmployeesClient } from './infrastructure/flow/flow-employees.client';
+import { EmployeeUserPrismaStore } from './infrastructure/persistence/repositories/employee-user.store.prisma';
 
 /**
  * Default TTL of the access token when `JWT_ACCESS_TTL` is missing or empty.
@@ -37,11 +44,15 @@ const DEFAULT_JWT_ACCESS_TTL: StringValue = '15m';
       }),
     }),
   ],
-  controllers: [AuthController, UsersController],
+  controllers: [AuthController, UsersController, EmployeeSyncController],
   providers: [
     AuthService,
     UserService,
     PasswordHasher,
+    EmployeeSyncService,
+    EmployeeSyncScheduler,
+    { provide: EMPLOYEE_REGISTRY, useClass: FlowEmployeesClient },
+    { provide: EMPLOYEE_USER_STORE, useClass: EmployeeUserPrismaStore },
     { provide: USER_REPOSITORY, useClass: UserPrismaRepository },
     {
       provide: REFRESH_SESSION_REPOSITORY,
