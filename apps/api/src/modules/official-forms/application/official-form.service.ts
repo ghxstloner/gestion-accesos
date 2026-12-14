@@ -107,7 +107,7 @@ export class OfficialFormService {
           },
         },
         participants: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
           select: {
             role: true,
             participantUserId: true,
@@ -127,11 +127,11 @@ export class OfficialFormService {
           },
         },
         vehicles: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
           select: { brand: true, model: true, plateNumber: true },
         },
         equipment: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
           select: {
             brand: true,
             equipmentType: true,

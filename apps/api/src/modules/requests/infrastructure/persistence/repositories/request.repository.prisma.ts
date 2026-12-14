@@ -18,9 +18,15 @@ import { RequestMapper } from '../mappers/request.mapper';
 
 const REQUEST_INCLUDE = {
   requestType: { select: { id: true, code: true, name: true } },
-  participants: true,
-  vehicles: true,
-  equipment: true,
+  participants: {
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+  },
+  vehicles: {
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+  },
+  equipment: {
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+  },
   accessPoints: true,
   accessAreas: { orderBy: { createdAt: 'asc' as const } },
 } satisfies Prisma.RequestInclude;
@@ -149,7 +155,8 @@ export class RequestPrismaRepository implements RequestRepositoryPort {
 
     if (props.participants.length) {
       await tx.requestParticipant.createMany({
-        data: props.participants.map((p) => ({
+        data: props.participants.map((p, sortOrder) => ({
+          sortOrder,
           id: p.id,
           requestId,
           participantUserId: p.participantUserId,
@@ -168,7 +175,8 @@ export class RequestPrismaRepository implements RequestRepositoryPort {
     }
     if (props.vehicles.length) {
       await tx.requestVehicle.createMany({
-        data: props.vehicles.map((v) => ({
+        data: props.vehicles.map((v, sortOrder) => ({
+          sortOrder,
           id: v.id,
           requestId,
           brand: v.brand,
@@ -183,7 +191,8 @@ export class RequestPrismaRepository implements RequestRepositoryPort {
     }
     if (props.equipment.length) {
       await tx.requestEquipment.createMany({
-        data: props.equipment.map((e) => ({
+        data: props.equipment.map((e, sortOrder) => ({
+          sortOrder,
           id: e.id,
           requestId,
           brand: e.brand,

@@ -414,17 +414,17 @@ model UserPermission {
 }
 
 model SystemSetting {
-  id           String   @id @default("global") @db.VarChar(32)
-  companyName  String   @default("Gestión de Accesos") @map("company_name") @db.VarChar(255)
-  logoUrl      String?  @map("logo_url") @db.VarChar(512)
-  smtpHost     String?  @map("smtp_host") @db.VarChar(255)
-  smtpPort     Int      @default(587) @map("smtp_port")
-  smtpSecurity String   @default("TLS") @map("smtp_security") @db.VarChar(16)
-  smtpUsername String?  @map("smtp_username") @db.VarChar(255)
-  smtpPassword String?  @map("smtp_password") @db.VarChar(512)
-  fromEmail    String?  @map("from_email") @db.VarChar(255)
-  fromName     String?  @map("from_name") @db.VarChar(255)
-  replyToEmail String?  @map("reply_to_email") @db.VarChar(255)
+  id           String  @id @default("global") @db.VarChar(32)
+  companyName  String  @default("Gestión de Accesos") @map("company_name") @db.VarChar(255)
+  logoUrl      String? @map("logo_url") @db.VarChar(512)
+  smtpHost     String? @map("smtp_host") @db.VarChar(255)
+  smtpPort     Int     @default(587) @map("smtp_port")
+  smtpSecurity String  @default("TLS") @map("smtp_security") @db.VarChar(16)
+  smtpUsername String? @map("smtp_username") @db.VarChar(255)
+  smtpPassword String? @map("smtp_password") @db.VarChar(512)
+  fromEmail    String? @map("from_email") @db.VarChar(255)
+  fromName     String? @map("from_name") @db.VarChar(255)
+  replyToEmail String? @map("reply_to_email") @db.VarChar(255)
 
   // AI assistant (API keys are AES-256-GCM encrypted)
   aiDefaultProvider String  @default("ANTHROPIC") @map("ai_default_provider") @db.VarChar(16)
@@ -547,21 +547,21 @@ model Request {
   createdAt          DateTime           @default(now()) @map("created_at")
   updatedAt          DateTime           @updatedAt @map("updated_at")
 
-  company          Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  requestType      CatalogItem              @relation("RequestType", fields: [requestTypeId], references: [id], onDelete: Restrict)
-  createdByUser    User                     @relation("RequestCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  authorizedSigner CompanyAuthorizedSigner? @relation(fields: [authorizedSignerId], references: [id], onDelete: SetNull)
-  rejectionReason  CatalogItem?             @relation("RequestRejectionReason", fields: [rejectionReasonId], references: [id], onDelete: SetNull)
-  participants     RequestParticipant[]
-  vehicles         RequestVehicle[]
-  equipment        RequestEquipment[]
-  accessPoints     RequestAccessPoint[]
-  accessAreas      RequestAccessArea[]
-  documents        RequestDocument[]
-  submissions      RequestSubmission[]
-  events           RequestEvent[]
-  reviewTasks      ReviewTask[]
-  credentials      Credential[]
+  company           Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  requestType       CatalogItem              @relation("RequestType", fields: [requestTypeId], references: [id], onDelete: Restrict)
+  createdByUser     User                     @relation("RequestCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  authorizedSigner  CompanyAuthorizedSigner? @relation(fields: [authorizedSignerId], references: [id], onDelete: SetNull)
+  rejectionReason   CatalogItem?             @relation("RequestRejectionReason", fields: [rejectionReasonId], references: [id], onDelete: SetNull)
+  participants      RequestParticipant[]
+  vehicles          RequestVehicle[]
+  equipment         RequestEquipment[]
+  accessPoints      RequestAccessPoint[]
+  accessAreas       RequestAccessArea[]
+  documents         RequestDocument[]
+  submissions       RequestSubmission[]
+  events            RequestEvent[]
+  reviewTasks       ReviewTask[]
+  credentials       Credential[]
   workflowInstances WorkflowInstance[]
   flowDetails       RequestFlowDetails?
 
@@ -586,6 +586,7 @@ model RequestParticipant {
   companyNameSnapshot    String?                @map("company_name_snapshot") @db.VarChar(255)
   identificationSnapshot String?                @map("identification_snapshot") @db.VarChar(120)
   fullNameSnapshot       String?                @map("full_name_snapshot") @db.VarChar(255)
+  sortOrder              Int                    @default(0) @map("sort_order")
   createdAt              DateTime               @default(now()) @map("created_at")
 
   request         Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -605,6 +606,7 @@ model RequestVehicle {
   color       String?  @db.VarChar(50)
   year        Int?
   description String?  @db.Text
+  sortOrder   Int      @default(0) @map("sort_order")
   createdAt   DateTime @default(now()) @map("created_at")
 
   request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
@@ -622,6 +624,7 @@ model RequestEquipment {
   serialNumber  String?  @map("serial_number") @db.VarChar(100)
   description   String?  @db.Text
   quantity      Int      @default(1)
+  sortOrder     Int      @default(0) @map("sort_order")
   createdAt     DateTime @default(now()) @map("created_at")
 
   request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)

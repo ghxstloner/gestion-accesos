@@ -117,7 +117,7 @@ const REQUEST_EXPORT_INCLUDE = {
     },
   },
   participants: {
-    orderBy: { createdAt: 'asc' as const },
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
     include: {
       participantUser: {
         select: {
@@ -134,8 +134,12 @@ const REQUEST_EXPORT_INCLUDE = {
       },
     },
   },
-  vehicles: { orderBy: { createdAt: 'asc' as const } },
-  equipment: { orderBy: { createdAt: 'asc' as const } },
+  vehicles: {
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+  },
+  equipment: {
+    orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+  },
   accessPoints: {
     include: { accessPoint: { select: { code: true, name: true } } },
   },
