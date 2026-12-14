@@ -144,7 +144,7 @@ function NavLink({
         'group relative flex h-9 items-center justify-between rounded-xl p-2 outline-none focus-visible:ring-2 focus-visible:ring-white/80',
         'transition-[width,background-color] duration-300 ease-in-out',
         collapsed ? 'w-9' : 'w-full',
-        !selected && 'hover:bg-white/10 active:bg-white/15',
+        !selected && 'hover:bg-white/10 active:bg-white/15 dark:hover:bg-white/[0.06]',
       )}
     >
       {selected && (
@@ -152,7 +152,7 @@ function NavLink({
           layoutId="sga-nav-active"
           transition={pillSpring}
           aria-hidden
-          className="absolute inset-0 rounded-xl bg-white shadow-[0_1px_0_0_rgb(255_255_255/0.9)_inset,0_6px_16px_-6px_rgb(4_20_90/0.55),0_1px_2px_rgb(4_20_90/0.25)] dark:bg-white/95"
+          className="absolute inset-0 rounded-xl bg-white shadow-[0_1px_0_0_rgb(255_255_255/0.9)_inset,0_6px_16px_-6px_rgb(4_20_90/0.55),0_1px_2px_rgb(4_20_90/0.25)] dark:bg-accent-600 dark:shadow-[0_1px_0_0_rgb(255_255_255/0.18)_inset,0_8px_20px_-8px_rgb(47_107_255/0.7)]"
         />
       )}
       <span className="relative z-10 flex min-w-0 items-center gap-2.5">
@@ -167,7 +167,7 @@ function NavLink({
             {createElement(icon, {
               className: cx(
                 'size-5 transition-colors duration-200',
-                selected ? 'text-accent-600' : 'text-white/80 group-hover:text-white',
+                selected ? 'text-accent-600 dark:text-white' : 'text-white/80 group-hover:text-white',
               ),
               'aria-hidden': true,
             })}
@@ -177,7 +177,7 @@ function NavLink({
           <span
             className={cx(
               'text-body-medium whitespace-nowrap transition-colors duration-200',
-              selected ? 'font-semibold text-accent-800' : 'text-white/85 group-hover:text-white',
+              selected ? 'font-semibold text-accent-800 dark:text-white' : 'text-white/85 group-hover:text-white',
             )}
           >
             {label}

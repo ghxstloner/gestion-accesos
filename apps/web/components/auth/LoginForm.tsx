@@ -139,12 +139,15 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-7">
-      <div className="stagger-in flex flex-col items-center gap-1.5 text-center" style={enter(1)}>
-        <h1 className="m-0 text-title-1-semibold tracking-[-0.03em] text-text-primary">
-          Bienvenido de nuevo
+      <div className="stagger-in flex flex-col gap-2" style={enter(1)}>
+        <span className="text-caption-1-semibold tracking-[0.14em] text-accent-600 uppercase dark:text-accent-400">
+          Sistema de Gestión de Accesos
+        </span>
+        <h1 className="m-0 text-[2rem] leading-tight font-bold tracking-[-0.03em] text-text-primary">
+          Iniciar sesión
         </h1>
-        <p className="max-w-xs text-body-regular text-text-secondary">
-          Ingresa con tu documento para acceder al Sistema de Gestión de Accesos.
+        <p className="m-0 text-body-regular text-text-secondary">
+          Ingrese con su documento de identidad y su contraseña.
         </p>
       </div>
 
@@ -194,7 +197,7 @@ export function LoginForm() {
           <div className="flex items-center justify-between gap-2">
             <FieldLabel htmlFor="password">Contraseña</FieldLabel>
             <LinkButton size="xs" onClick={handleForgotPassword}>
-              ¿Olvidaste tu contraseña?
+              ¿Olvidó su contraseña?
             </LinkButton>
           </div>
           <div className="group relative">
@@ -267,7 +270,7 @@ export function LoginForm() {
         className="stagger-in border-t border-separator-border pt-5 text-center text-body-2-regular text-text-tertiary"
         style={enter(6)}
       >
-        ¿Necesitas acceso? Solicítalo al administrador de tu empresa.
+        ¿Necesita acceso? Solicítelo al administrador de su empresa.
       </p>
     </div>
   );

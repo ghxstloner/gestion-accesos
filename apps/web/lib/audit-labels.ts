@@ -40,11 +40,35 @@ const ACTION_LABELS: Record<string, string> = {
   "user.password_reset_success": "restableció su contraseña",
   "settings.manage": "actualizó la configuración",
   "workflow.sla_overdue": "registró una tarea con SLA vencido",
+  "request.flow.intake_channel": "registró el canal de recepción",
+  "request.flow.escort": "asignó el escolta de un permiso temporal",
+  "request.flow.exam": "registró el resultado de los exámenes",
+  "users.hr_sync_completed": "sincronizó colaboradores desde RR.HH.",
+  "users.hr_sync_failed": "falló la sincronización con RR.HH.",
+  "user.created_by_hr_sync": "creó un usuario desde RR.HH.",
+  "user.deactivated_by_hr_sync": "inactivó un usuario según RR.HH.",
+  "user.linked_to_hr_record": "vinculó un usuario con su ficha de RR.HH.",
+  "user.updated_by_hr_sync": "actualizó un usuario desde RR.HH.",
+};
+
+const EXPORT_LABELS: Record<string, string> = {
+  requests: "solicitudes",
+  credentials: "carnés",
+  custody: "custodia",
+  companies: "empresas",
+  users: "usuarios",
+  audit: "auditoría",
+  alerts: "alertas",
+  reviews: "bandeja de revisión",
 };
 
 export function auditActionLabel(action: string): string {
   const known = ACTION_LABELS[action];
   if (known) return known;
+  const exportMatch = /^export\.(\w+)\.xlsx$/.exec(action);
+  if (exportMatch) {
+    return `exportó a Excel: ${EXPORT_LABELS[exportMatch[1]] ?? exportMatch[1]}`;
+  }
   const verb = action.split(".").slice(1).join(" ") || action;
   return verb.replace(/_/g, " ").toLowerCase();
 }

@@ -1,14 +1,13 @@
 'use client';
 
-import { useId } from 'react';
 import { cx } from '@/utils/cx';
 
 /**
  * Marca SGA (misma geometría que public/brand/sga-mark.svg y app/icon.svg):
- * arco de acceso con cerradura sobre un cuadrado azul con brillo superior.
+ * escudo bicolor con una «A» de acceso sobre un cuadrado grafito.
  *
- * `variant="glass"` dibuja la misma marca en blanco translúcido para superficies
- * azules (sidebar), donde el cuadrado azul se perdería contra el fondo.
+ * `variant="glass"` añade un filo claro para que el cuadrado oscuro se recorte
+ * sobre superficies de color (sidebar azul, panel del login).
  */
 export function SgaMark({
   size = 32,
@@ -22,12 +21,6 @@ export function SgaMark({
   /** Texto accesible; sin título la marca es decorativa. */
   title?: string;
 }) {
-  const uid = useId().replace(/:/g, '');
-  const bg = `sga-bg-${uid}`;
-  const gloss = `sga-gloss-${uid}`;
-  const mark = `sga-mark-${uid}`;
-  const glass = variant === 'glass';
-
   return (
     <svg
       viewBox="0 0 64 64"
@@ -39,57 +32,29 @@ export function SgaMark({
       aria-label={title}
       className={cx('shrink-0', className)}
     >
-      <defs>
-        <linearGradient id={bg} x1="8" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-          {glass ? (
-            <>
-              <stop offset="0" stopColor="#fff" stopOpacity=".34" />
-              <stop offset="1" stopColor="#fff" stopOpacity=".12" />
-            </>
-          ) : (
-            <>
-              <stop offset="0" stopColor="#4C8DFF" />
-              <stop offset=".55" stopColor="#1F55E0" />
-              <stop offset="1" stopColor="#0A2A99" />
-            </>
-          )}
-        </linearGradient>
-        <radialGradient
-          id={gloss}
-          cx="0"
-          cy="0"
-          r="1"
-          gradientUnits="userSpaceOnUse"
-          gradientTransform="matrix(0 30 -44 0 32 0)"
-        >
-          <stop offset="0" stopColor="#fff" stopOpacity={glass ? '.3' : '.42'} />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={mark} x1="32" y1="17" x2="32" y2="49" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#DCE8FF" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill={`url(#${bg})`} />
-      <rect width="64" height="64" rx="15" fill={`url(#${gloss})`} />
+      <rect width="64" height="64" rx="14" fill="#0C111D" />
       <rect
-        x=".5"
-        y=".5"
-        width="63"
-        height="63"
-        rx="14.5"
+        x=".75"
+        y=".75"
+        width="62.5"
+        height="62.5"
+        rx="13.25"
         stroke="#fff"
-        strokeOpacity={glass ? '.35' : '.18'}
+        strokeOpacity={variant === 'glass' ? 0.28 : 0.08}
+        strokeWidth="1.5"
       />
       <path
-        d="M20 47.5V30.5a12 12 0 0 1 24 0v17"
-        stroke={`url(#${mark})`}
-        strokeWidth="5"
-        strokeLinecap="round"
+        d="M32 11 49 17.2v13c0 10.8-7.1 19-17 23-9.9-4-17-12.2-17-23v-13Z"
+        fill="#1E5BFF"
       />
-      <path d="M15.5 47.5h33" stroke={`url(#${mark})`} strokeWidth="5" strokeLinecap="round" />
-      <circle cx="32" cy="31.5" r="4.4" fill={`url(#${mark})`} />
-      <path d="M30 34.5h4l1.3 7h-6.6z" fill={`url(#${mark})`} />
+      <path d="M32 11v42.2c-9.9-4-17-12.2-17-23v-13Z" fill="#4C86FF" />
+      <path
+        d="M25 40.5 32 25.5l7 15M28 35h8"
+        stroke="#fff"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -104,19 +69,19 @@ export function SgaLogo({
 }: {
   size?: number;
   variant?: 'color' | 'glass';
-  /** `inverse` para texto blanco sobre superficies azules. */
+  /** `inverse` para texto blanco sobre superficies oscuras o azules. */
   tone?: 'default' | 'inverse';
   subtitle?: string | false;
   className?: string;
 }) {
   const inverse = tone === 'inverse';
   return (
-    <span className={cx('inline-flex min-w-0 items-center gap-2.5', className)}>
+    <span className={cx('inline-flex min-w-0 items-center gap-3', className)}>
       <SgaMark size={size} variant={variant} />
       <span className="flex min-w-0 flex-col leading-none">
         <span
           className={cx(
-            'text-headline-semibold tracking-[-0.02em]',
+            'text-headline-semibold font-extrabold tracking-[0.04em]',
             inverse ? 'text-white' : 'text-text-primary',
           )}
         >
@@ -125,8 +90,8 @@ export function SgaLogo({
         {subtitle && (
           <span
             className={cx(
-              'mt-0.5 truncate text-caption-1-medium',
-              inverse ? 'text-white/70' : 'text-text-tertiary',
+              'mt-1 truncate text-caption-2-semibold tracking-[0.12em] uppercase',
+              inverse ? 'text-white/65' : 'text-text-tertiary',
             )}
           >
             {subtitle}
