@@ -20,8 +20,10 @@ const CALENDAR_COPY: Record<string, string> = {
   Apply: "Aplicar",
   Date: "Fecha",
   "Select date": "Seleccionar fecha",
+  Today: "Hoy",
+  Clear: "Borrar",
 }
-const translateCalendar = (text: string) => CALENDAR_COPY[text] ?? text
+export const translateCalendar = (text: string) => CALENDAR_COPY[text] ?? text
 
 /** Field-shaped trigger matching BoardUI inputs. */
 const triggerClassName = cx(
@@ -50,6 +52,7 @@ export function DatePicker({
   maxYear = CURRENT_YEAR + 10,
   // Kept for API compatibility: BoardUI's calendar opens on the selected day or today.
   defaultMonth: _defaultMonth, // eslint-disable-line @typescript-eslint/no-unused-vars
+  initialView = "day",
 }: {
   value?: string
   onChange: (value: string) => void
@@ -59,6 +62,8 @@ export function DatePicker({
   minYear?: number
   maxYear?: number
   defaultMonth?: Date
+  /** "year" abre directamente la cuadrícula de años (fechas antiguas). */
+  initialView?: "day" | "year"
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -93,9 +98,8 @@ export function DatePicker({
             minValue={new CalendarDate(minYear, 1, 1)}
             maxValue={new CalendarDate(maxYear, 12, 31)}
             aria-label={placeholder}
-            onChange={(next) => {
-              if (next) onChange(next.toString())
-            }}
+            initialView={initialView}
+            onChange={(next) => onChange(next ? next.toString() : "")}
           />
         </TemplateCopyProvider>
       </I18nProvider>

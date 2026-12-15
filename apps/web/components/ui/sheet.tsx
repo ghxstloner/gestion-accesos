@@ -5,6 +5,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 
 import { CloseButton } from '@/components/base/buttons/close-button';
+import { ignoreAriaOverlays } from '@/lib/overlay-interop';
 import { cx } from '@/utils/cx';
 
 const Sheet = SheetPrimitive.Root;
@@ -63,6 +64,9 @@ const SheetContent = React.forwardRef<
       ref={ref}
       className={cx(sheetVariants({ side }), className)}
       {...props}
+      onInteractOutside={ignoreAriaOverlays(props.onInteractOutside)}
+      onPointerDownOutside={ignoreAriaOverlays(props.onPointerDownOutside)}
+      onFocusOutside={ignoreAriaOverlays(props.onFocusOutside)}
     >
       {children}
       <SheetPrimitive.Close asChild>

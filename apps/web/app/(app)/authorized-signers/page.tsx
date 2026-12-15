@@ -374,6 +374,7 @@ export default function AuthorizedSignersPage() {
               error={errors.startDate?.message}
             >
               <DatePicker
+                initialView="year"
                 value={watch("startDate")}
                 onChange={(value) =>
                   setValue("startDate", value, { shouldValidate: true })

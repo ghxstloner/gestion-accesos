@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 
 import { CloseButton } from '@/components/base/buttons/close-button';
+import { ignoreAriaOverlays } from '@/lib/overlay-interop';
 import { cx } from '@/utils/cx';
 
 const Dialog = DialogPrimitive.Root;
@@ -42,6 +43,9 @@ const DialogContent = React.forwardRef<
         className
       )}
       {...props}
+      onInteractOutside={ignoreAriaOverlays(props.onInteractOutside)}
+      onPointerDownOutside={ignoreAriaOverlays(props.onPointerDownOutside)}
+      onFocusOutside={ignoreAriaOverlays(props.onFocusOutside)}
     >
       {children}
       <DialogPrimitive.Close asChild>

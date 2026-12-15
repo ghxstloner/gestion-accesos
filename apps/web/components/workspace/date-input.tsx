@@ -3,6 +3,8 @@ import { useRef, useState, type ComponentProps } from 'react';
 import { parseDate, type CalendarDate } from '@internationalized/date';
 import { RiCalendarLine } from '@remixicon/react';
 import { DatePicker } from '@/components/base/date-picker/date-picker';
+import { TemplateCopyProvider } from '@/components/foundations/template-copy/template-copy';
+import { translateCalendar } from '@/components/shared/DatePicker';
 import { fieldClassName } from '@/components/ui/input';
 import { MonthPicker } from '@/components/workspace/month-picker';
 import { cx } from '@/utils/cx';
@@ -93,6 +95,7 @@ export function DateInput({ ref, type, className, ...props }: ComponentProps<'in
           }}
         />
       ) : (
+        <TemplateCopyProvider translate={translateCalendar}>
         <DatePicker
           triggerRef={trigger}
           isOpen={open}
@@ -106,6 +109,7 @@ export function DateInput({ ref, type, className, ...props }: ComponentProps<'in
             write(next ? next.toString() : '');
           }}
         />
+        </TemplateCopyProvider>
       )}
     </div>
   );

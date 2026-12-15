@@ -100,7 +100,19 @@
   --sidebar-from: #18181b;
   --sidebar-via: #111113;
   --sidebar-to: #0b0b0d;
+
+  /* Texto auxiliar y placeholders legibles sobre grafito (contraste ≥ 4.5:1). */
+  --color-text-tertiary: #8e8e96;
+  --color-text-placeholder: #7f7f88;
+  --color-foreground-icon-tertiary: #7f7f88;
   color-scheme: dark;
+}
+
+/* Popovers de React Aria (fecha, mes/año, selects) dentro de diálogos Radix:
+   el diálogo deja <body> sin eventos de puntero; ver lib/overlay-interop.ts. */
+[data-rac][data-placement],
+[data-react-aria-top-layer] {
+  pointer-events: auto;
 }
 
 @theme inline {

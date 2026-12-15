@@ -5,13 +5,15 @@ import { useTemplateCopy } from "@/components/foundations/template-copy/template
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { Calendar, Dialog, Popover, useLocale } from "react-aria-components";
-import type { CalendarDate } from "@internationalized/date";
+import { getLocalTimeZone, today, type CalendarDate } from "@internationalized/date";
 import { RiCalendarLine } from "@remixicon/react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/components/base/buttons/button";
 import {
+  CalendarYearViewContext,
   DateChipInput,
   MonthPanel,
+  YearGrid,
   formatTriggerDate,
   popoverClassName,
   triggerButtonClassName,
@@ -57,6 +59,10 @@ export interface DatePickerProps {
   triggerRef?: RefObject<HTMLElement | null>;
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
+  /** Open on the year grid (handy for dates far in the past). Default "day". */
+  initialView?: "day" | "year";
+  /** Pick and close on the first click, without Cancel/Apply. Default true. */
+  commitOnSelect?: boolean;
 }
 
 export function DatePicker({
@@ -71,7 +77,10 @@ export function DatePicker({
   triggerRef: externalTriggerRef,
   isOpen: controlledIsOpen,
   onOpenChange: controlledOnOpenChange,
+  initialView = "day",
+  commitOnSelect = true,
 }: DatePickerProps) {
+  const [view, setView] = useState<"day" | "year">(initialView);
   const localize = useTemplateCopy();
   const { locale } = useLocale();
   const ownTriggerRef = useRef<HTMLButtonElement>(null);
@@ -103,6 +112,7 @@ export function DatePicker({
   useEffect(() => {
     if (isOpen) {
       setPendingValue(committedValue);
+      setView(committedValue ? "day" : initialView);
       setOpenKey((k) => k + 1);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- resync on the open transition only, not every committedValue change
@@ -149,40 +159,69 @@ export function DatePicker({
         className={popoverClassName}
       >
         <Dialog aria-label={ariaLabel} className="outline-none">
-          <Calendar minValue={minValue} maxValue={maxValue} key={openKey} aria-label={ariaLabel} value={pendingValue} onChange={setPendingValue}>
+          <Calendar minValue={minValue} maxValue={maxValue} key={openKey} aria-label={ariaLabel} value={pendingValue} onChange={(next) => (commitOnSelect ? commit(next) : setPendingValue(next))}>
             <div className="flex flex-col pt-2 pe-2 pb-3 ps-2">
-              <MonthPanel offset={0} showPrev showNext />
-              <div className="flex items-center justify-between pt-3 pe-4 ps-4">
-                <div>
-                  <AnimatePresence>
-                    {pendingValue && (
-                      <motion.div
-                        key="date-summary"
-                        initial={{ opacity: 0, y: -12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -12 }}
-                        transition={{ duration: 0.25, ease: [0.34, 1.2, 0.64, 1] }}
-                      >
-                        <DateChipInput date={pendingValue} label="Date" onCommit={setPendingValue} />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setPendingValue(committedValue);
-                      setIsOpen(false);
-                    }}
+              <CalendarYearViewContext.Provider key="panel" value={{ showYears: () => setView("year") }}>
+                {view === "year" ? (
+                  <YearGrid onPicked={() => setView("day")} />
+                ) : (
+                  <MonthPanel offset={0} showPrev showNext showToday />
+                )}
+              </CalendarYearViewContext.Provider>
+              {commitOnSelect ? (
+                <div key="quick-actions" className="flex items-center justify-between pt-3 pe-4 ps-4">
+                  <button
+                    type="button"
+                    key="today"
+                    onClick={() => commit(today(getLocalTimeZone()))}
+                    className="cursor-pointer rounded-lg px-2 py-1 text-body-2-semibold text-accent-600 outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring dark:text-accent-400"
                   >
-                    Cancel
-                  </Button>
-                  <Button onClick={() => commit(pendingValue)} disabled={!pendingValue}>
-                    Apply
-                  </Button>
+                    Today
+                  </button>
+                  {committedValue && (
+                    <button
+                      type="button"
+                      key="clear"
+                      onClick={() => commit(null)}
+                      className="cursor-pointer rounded-lg px-2 py-1 text-body-2-medium text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div key="confirm-actions" className="flex items-center justify-between pt-3 pe-4 ps-4">
+                  <div>
+                    <AnimatePresence>
+                      {pendingValue && (
+                        <motion.div
+                          key="date-summary"
+                          initial={{ opacity: 0, y: -12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -12 }}
+                          transition={{ duration: 0.25, ease: [0.34, 1.2, 0.64, 1] }}
+                        >
+                          <DateChipInput date={pendingValue} label="Date" onCommit={setPendingValue} />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setPendingValue(committedValue);
+                        setIsOpen(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                    <Button onClick={() => commit(pendingValue)} disabled={!pendingValue}>
+                      Apply
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </Calendar>
         </Dialog>

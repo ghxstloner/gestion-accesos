@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useContext } from "react";
+import { createContext, useEffect, useState, useContext } from "react";
 import {
   Button as RACButton,
   CalendarCell,
@@ -167,7 +167,11 @@ export function DayCell(props: CalendarCellRenderProps & { isRange: boolean; sho
   );
 }
 
+/** Lets a picker swap the year dropdown for its own year grid. */
+export const CalendarYearViewContext = createContext<{ showYears?: () => void }>({});
+
 function MonthYearSelect() {
+  const { showYears } = useContext(CalendarYearViewContext);
   const state = useContext(CalendarStateContext)!;
   const { locale } = useLocale();
   const date = state.visibleRange.start;
@@ -198,11 +202,26 @@ function MonthYearSelect() {
           </SelectItem>;
         })}
       </Select>
-      <Select aria-label="Año" size="sm" selectedKey={date.year} isDisabled={state.isDisabled} isNonModal={false}
-        popoverClassName="calendar-navigation-menu w-28 min-w-0"
-        onSelectionChange={(key) => key != null && navigate(date.set({ year: Number(key) }))}>
-        {years.map((year) => <SelectItem key={year} id={year}>{String(year)}</SelectItem>)}
-      </Select>
+      {showYears ? (
+        <button
+          type="button"
+          aria-label={`Año ${date.year}, elegir otro año`}
+          onClick={showYears}
+          disabled={state.isDisabled}
+          className="flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-body-medium text-text-primary outline-none ring-1 ring-border-button-default transition-colors hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        >
+          {date.year}
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      ) : (
+        <Select aria-label="Año" size="sm" selectedKey={date.year} isDisabled={state.isDisabled} isNonModal={false}
+          popoverClassName="calendar-navigation-menu w-28 min-w-0"
+          onSelectionChange={(key) => key != null && navigate(date.set({ year: Number(key) }))}>
+          {years.map((year) => <SelectItem key={year} id={year}>{String(year)}</SelectItem>)}
+        </Select>
+      )}
     </div>
   );
 }
@@ -370,3 +389,70 @@ export const popoverClassName = cx(
   "data-[entering]:opacity-0 data-[entering]:scale-95 data-[entering]:blur-[2px]",
   "data-[exiting]:opacity-0 data-[exiting]:scale-95 data-[exiting]:blur-[2px]",
 );
+
+/** Grid of years (4 per row) for a plain Calendar; scrolls the shown year into
+ *  view and jumps the calendar to the picked year, keeping month and day. */
+export function YearGrid({ onPicked }: { onPicked: () => void }) {
+  const state = useContext(CalendarStateContext)!;
+  const date = state.visibleRange.start;
+  const focused = state.focusedDate;
+  const currentYear = today(getLocalTimeZone()).year;
+  const firstYear = state.minValue?.year ?? currentYear - 100;
+  const lastYear = state.maxValue?.year ?? currentYear + 20;
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i);
+  const selectedValue = state.value;
+  const selectedYear = selectedValue && !Array.isArray(selectedValue) ? (selectedValue as CalendarDate).year : undefined;
+
+  return (
+    <div className="w-[326px] shrink-0 rounded-2xl bg-background-primary-default p-[15px] shadow-xs">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-body-semibold text-text-primary">Seleccione el año</span>
+        <button
+          type="button"
+          onClick={onPicked}
+          className="cursor-pointer rounded-lg px-2 py-1 text-body-2-medium text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        >
+          Volver
+        </button>
+      </div>
+      <div
+        className="grid max-h-[244px] grid-cols-4 gap-1.5 overflow-y-auto pe-1"
+        ref={(node) => {
+          node
+            ?.querySelector<HTMLElement>(`[data-year="${date.year}"]`)
+            ?.scrollIntoView({ block: "center" });
+        }}
+      >
+        {years.map((year) => {
+          const isShown = year === date.year;
+          const isSelected = year === selectedYear;
+          return (
+            <button
+              type="button"
+              key={year}
+              data-year={year}
+              onClick={() => {
+                let next = focused.set({ year });
+                if (state.minValue && next.compare(state.minValue) < 0) next = toCalendarDate(state.minValue);
+                if (state.maxValue && next.compare(state.maxValue) > 0) next = toCalendarDate(state.maxValue);
+                state.setFocusedDate(next);
+                onPicked();
+              }}
+              className={cx(
+                "h-9 cursor-pointer rounded-lg text-body-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                isSelected
+                  ? "bg-accent-500 font-semibold text-white"
+                  : isShown
+                    ? "bg-background-secondary-hover text-text-primary ring-1 ring-accent-400"
+                    : "text-text-primary hover:bg-background-secondary-hover",
+                year === currentYear && !isSelected && "font-semibold text-accent-600 dark:text-accent-400",
+              )}
+            >
+              {year}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

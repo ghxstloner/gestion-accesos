@@ -106,6 +106,7 @@ function RangeFilter({
         <Field>
           <FieldLabel>Desde</FieldLabel>
           <DatePicker
+            initialView="year"
             placeholder="Desde"
             value={value.from ?? ""}
             onChange={(from) => onChange({ ...value, from })}
